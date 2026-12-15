@@ -132,6 +132,19 @@ async function logout() {
   document.getElementById("auth-msg").textContent = "Logged out.";
 }
 
+// --- Contact / demo form ------------------------------------------------------
+async function sendContact() {
+  try {
+    await api("/api/contact", { method: "POST", body: JSON.stringify({
+      name: document.getElementById("ct-name").value,
+      business: document.getElementById("ct-business").value,
+      email: document.getElementById("ct-email").value,
+      phone: document.getElementById("ct-phone").value,
+      message: document.getElementById("ct-message").value }) });
+    document.getElementById("contact-msg").textContent = "Thanks — your request is in. We'll reach out soon.";
+  } catch (e) { document.getElementById("contact-msg").textContent = e.message; }
+}
+
 // --- Agents -----------------------------------------------------------------
 async function addAgent() {
   try {

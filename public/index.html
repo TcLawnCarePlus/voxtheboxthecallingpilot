@@ -78,6 +78,17 @@
       <button class="secondary" onclick="logout()">Log out</button>
       <p id="auth-msg" class="muted"></p>
     </div>
+    <div class="card">
+      <h2>Request a demo / Contact us</h2>
+      <p class="muted">Tell us about your business and we'll reach out. Every call, cleared for takeoff.</p>
+      <label>Name <input id="ct-name" placeholder="Your name"></label>
+      <label>Business <input id="ct-business" placeholder="Your business"></label>
+      <label>Email <input id="ct-email" placeholder="you@example.com"></label>
+      <label>Phone (optional) <input id="ct-phone" placeholder="Phone"></label>
+      <label>Message <textarea id="ct-message" rows="3" placeholder="What would you like to see?"></textarea></label>
+      <button class="cta" onclick="sendContact()">Request a demo</button>
+      <p id="contact-msg" class="muted"></p>
+    </div>
   </section>
 
   <!-- DASHBOARD -->

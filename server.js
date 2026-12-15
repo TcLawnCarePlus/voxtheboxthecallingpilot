@@ -82,6 +82,49 @@ const OWNER_EMAIL = process.env.OWNER_EMAIL || "";
 const OWNER_PASSWORD_HASH = process.env.OWNER_PASSWORD ? hashPassword(process.env.OWNER_PASSWORD) : null;
 const ownerEnabled = Boolean(OWNER_EMAIL && OWNER_PASSWORD_HASH);
 
+// --- owner email alerts (Resend; env-only, never blocks a request) --------
+// Instant alerts fire on new signups and contact-form submissions, plus a
+// daily visitor summary. With no RESEND_API_KEY or no recipient set, alerts
+// log once and no-op. The key is never logged.
+const RESEND_API_KEY = process.env.RESEND_API_KEY || "";
+const ALERT_EMAIL = process.env.ALERT_EMAIL || OWNER_EMAIL;
+const RESEND_FROM = process.env.RESEND_FROM || "onboarding@resend.dev";
+let alertConfigWarned = false;
+
+async function sendAlertEmail(subject, text) {
+  if (!RESEND_API_KEY || !ALERT_EMAIL) {
+    if (!alertConfigWarned) {
+      alertConfigWarned = true;
+      console.warn("[vox] Email alerts are not configured (RESEND_API_KEY / ALERT_EMAIL). Alerts will no-op until they are set.");
+    }
+    return false;
+  }
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + RESEND_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: RESEND_FROM, to: [ALERT_EMAIL], subject, text }),
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) {
+      console.warn("[vox] Alert email failed with status " + res.status + ".");
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn("[vox] Alert email failed: " + (err && err.message ? err.message : "unknown error"));
+    return false;
+  }
+}
+
+// Fire-and-forget: alerts must never delay or break the visitor's request.
+function notify(subject, text) {
+  sendAlertEmail(subject, text).catch(() => {});
+}
+
 // --- app ------------------------------------------------------------------
 const app = express();
 app.disable("x-powered-by");
@@ -119,6 +162,35 @@ app.post("/webhooks/stripe", express.raw({ type: "application/json" }), async (r
 });
 
 app.use(express.json({ limit: "1mb" }));
+
+// --- visit logging (page views only; hashed IP, no raw IP stored) ---------
+const STATIC_ASSET_RE = /\.(css|js|mjs|png|jpe?g|gif|svg|ico|webp|woff2?|ttf|map|txt|xml)$/i;
+const BOT_UA_RE = /bot|crawler|spider|crawl|headless|curl|wget|python-requests|go-http|pingdom|uptimerobot|statuscake|facebookexternalhit|slackbot|discordbot|telegrambot|preview|lighthouse/i;
+
+function hashedIp(req) {
+  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  const ip = forwarded || (req.socket && req.socket.remoteAddress) || "";
+  if (!ip) return null;
+  return crypto.createHash("sha256").update(ip + "|vox-visit").digest("hex").slice(0, 32);
+}
+
+app.use((req, res, next) => {
+  try {
+    if (req.method === "GET" && !req.path.startsWith("/api/") && !req.path.startsWith("/webhooks/")
+      && req.path !== "/api/health" && !STATIC_ASSET_RE.test(req.path)) {
+      const ua = String(req.headers["user-agent"] || "");
+      db.recordVisit({
+        path: req.path,
+        referrer: String(req.headers.referer || req.headers.referrer || "").slice(0, 500) || null,
+        userAgent: ua.slice(0, 500) || null,
+        ipHash: hashedIp(req),
+        isBot: BOT_UA_RE.test(ua),
+      }).catch(() => {});
+    }
+  } catch { /* logging must never break a page load */ }
+  next();
+});
+
 app.use(express.static(path.join(__dirname, "public")));
 
 async function requireCustomer(req, res, next) {
@@ -165,6 +237,38 @@ app.post("/api/auth/signup", async (req, res) => {
   });
   res.setHeader("Set-Cookie", `vox_session=${encodeURIComponent(signCookie(user.id))}; HttpOnly; Path=/; SameSite=Lax`);
   res.status(201).json(customerView(user));
+  notify(
+    "Vox: new signup — " + user.businessName,
+    ["A new Vox account was just created.", "",
+     "Business: " + user.businessName,
+     "Email: " + user.email,
+     "Time: " + user.createdAt].join("\n")
+  );
+});
+
+// --- public contact / demo form -------------------------------------------
+app.post("/api/contact", async (req, res) => {
+  const body = req.body || {};
+  const email = String(body.email || "").trim().toLowerCase();
+  if (!/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ error: "A valid email is required so we can reply." });
+  const contact = await db.createContact({
+    name: String(body.name || "").trim().slice(0, 200) || null,
+    business: String(body.business || "").trim().slice(0, 200) || null,
+    email: email.slice(0, 200),
+    phone: String(body.phone || "").trim().slice(0, 50) || null,
+    message: String(body.message || "").trim().slice(0, 2000) || null,
+  });
+  res.status(201).json({ ok: true });
+  notify(
+    "Vox: new demo/contact request" + (contact.business ? " — " + contact.business : ""),
+    ["Someone asked Vox to reach out.", "",
+     "Name: " + (contact.name || "(not given)"),
+     "Business: " + (contact.business || "(not given)"),
+     "Email: " + contact.email,
+     "Phone: " + (contact.phone || "(not given)"),
+     "Message: " + (contact.message || "(none)"),
+     "Time: " + contact.createdAt].join("\n")
+  );
 });
 
 app.post("/api/auth/login", async (req, res) => {
@@ -428,8 +532,67 @@ app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
+// --- daily visitor summary --------------------------------------------------
+// One summary per 24h window when there were human visits. Last-summary
+// time persists in settings (customer_id "system"), so restarts and free
+// host sleep/wake cycles don't double-send; a startup catch-up covers
+// windows that passed while the host slept.
+const SUMMARY_INTERVAL_MS = 60 * 60 * 1000;
+const SUMMARY_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+function topCounts(values, limit) {
+  const counts = new Map();
+  for (const v of values) counts.set(v, (counts.get(v) || 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit);
+}
+
+async function maybeSendDailySummary() {
+  try {
+    const now = new Date();
+    const last = await db.getSetting("system", "last_visit_summary_at", null);
+    if (!last) {
+      await db.setSetting("system", "last_visit_summary_at", now.toISOString());
+      return;
+    }
+    if (now - new Date(last) < SUMMARY_WINDOW_MS) return;
+    const visits = await db.visitsSince(last);
+    const human = visits.filter((v) => !v.isBot);
+    if (!human.length) {
+      await db.setSetting("system", "last_visit_summary_at", now.toISOString());
+      return;
+    }
+    const uniques = new Set(human.map((v) => v.ipHash).filter(Boolean)).size;
+    const pages = topCounts(human.map((v) => v.path), 5);
+    const referrers = topCounts(human.map((v) => v.referrer || "(direct)"), 5);
+    const signups = await db.countUsersSince(last);
+    const contacts = await db.countContactsSince(last);
+    const lines = [
+      "Vox visitor summary for the last 24 hours (since " + last + ").",
+      "",
+      "Page views: " + human.length,
+      "Rough unique visitors: " + uniques,
+      "New signups: " + signups,
+      "Contact/demo requests: " + contacts,
+      "",
+      "Top pages:",
+      ...pages.map(([p, n]) => "  " + p + " — " + n),
+      "",
+      "Top referrers:",
+      ...referrers.map(([r, n]) => "  " + r + " — " + n),
+    ];
+    const sent = await sendAlertEmail("Vox: daily visitor summary — " + human.length + " views", lines.join("\n"));
+    // Advance only on success (or a no-visit window above) so a failed
+    // send retries next hour instead of losing the window.
+    if (sent) await db.setSetting("system", "last_visit_summary_at", now.toISOString());
+  } catch (err) {
+    console.warn("[vox] Daily summary check failed: " + (err && err.message ? err.message : "unknown error"));
+  }
+}
+
 async function main() {
   await db.init();
+  maybeSendDailySummary();
+  setInterval(maybeSendDailySummary, SUMMARY_INTERVAL_MS).unref();
   if (billing.stripeHasLiveKey) {
     console.warn("[vox] A live Stripe key was found and REFUSED. Billing is disabled; use test-mode keys only.");
   }

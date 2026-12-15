@@ -40,6 +40,13 @@ const TABLES_SQL = {
   settings: `CREATE TABLE IF NOT EXISTS settings (
     customer_id TEXT NOT NULL, key TEXT NOT NULL, value_json TEXT NOT NULL DEFAULT '""',
     PRIMARY KEY (customer_id, key))`,
+  visits: `CREATE TABLE IF NOT EXISTS visits (
+    id TEXT PRIMARY KEY, path TEXT NOT NULL, referrer TEXT,
+    user_agent TEXT, ip_hash TEXT, is_bot INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL)`,
+  contacts: `CREATE TABLE IF NOT EXISTS contacts (
+    id TEXT PRIMARY KEY, name TEXT, business TEXT, email TEXT NOT NULL,
+    phone TEXT, message TEXT, created_at TEXT NOT NULL)`,
 };
 
 function newId(prefix) {
@@ -344,10 +351,71 @@ async function setSetting(customerId, key, value) {
   return value;
 }
 
+// --- visits + contact submissions (owner alerts) --------------------------
+// Visits store a hashed IP only (never a raw IP) for rough unique counts.
+async function recordVisit({ path: visitPath, referrer, userAgent, ipHash, isBot }) {
+  const id = newId("vis");
+  const now = new Date().toISOString();
+  if (usePostgres) {
+    await pgQuery(
+      "INSERT INTO visits (id, path, referrer, user_agent, ip_hash, is_bot, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7)",
+      [id, visitPath, referrer || null, userAgent || null, ipHash || null, isBot ? 1 : 0, now]
+    );
+  } else {
+    sqlRun(
+      "INSERT INTO visits (id, path, referrer, user_agent, ip_hash, is_bot, created_at) VALUES (?,?,?,?,?,?,?)",
+      [id, visitPath, referrer || null, userAgent || null, ipHash || null, isBot ? 1 : 0, now]
+    );
+  }
+  return { id, createdAt: now };
+}
+
+async function visitsSince(iso) {
+  const rows = usePostgres
+    ? (await pgQuery("SELECT path, referrer, ip_hash, is_bot, created_at FROM visits WHERE created_at > $1 ORDER BY created_at", [iso])).rows
+    : sqlRows("SELECT path, referrer, ip_hash, is_bot, created_at FROM visits WHERE created_at > ? ORDER BY created_at", [iso]);
+  return rows.map((r) => ({
+    path: r.path, referrer: r.referrer, ipHash: r.ip_hash,
+    isBot: r.is_bot === 1 || r.is_bot === true, createdAt: r.created_at,
+  }));
+}
+
+async function createContact({ name, business, email, phone, message }) {
+  const id = newId("con");
+  const now = new Date().toISOString();
+  if (usePostgres) {
+    await pgQuery(
+      "INSERT INTO contacts (id, name, business, email, phone, message, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7)",
+      [id, name || null, business || null, email, phone || null, message || null, now]
+    );
+  } else {
+    sqlRun(
+      "INSERT INTO contacts (id, name, business, email, phone, message, created_at) VALUES (?,?,?,?,?,?,?)",
+      [id, name || null, business || null, email, phone || null, message || null, now]
+    );
+  }
+  return { id, name: name || null, business: business || null, email, phone: phone || null, message: message || null, createdAt: now };
+}
+
+async function countContactsSince(iso) {
+  const row = usePostgres
+    ? (await pgQuery("SELECT COUNT(*) AS n FROM contacts WHERE created_at > $1", [iso])).rows[0]
+    : sqlRow("SELECT COUNT(*) AS n FROM contacts WHERE created_at > ?", [iso]);
+  return Number(row ? row.n : 0);
+}
+
+async function countUsersSince(iso) {
+  const row = usePostgres
+    ? (await pgQuery("SELECT COUNT(*) AS n FROM users WHERE created_at > $1", [iso])).rows[0]
+    : sqlRow("SELECT COUNT(*) AS n FROM users WHERE created_at > ?", [iso]);
+  return Number(row ? row.n : 0);
+}
+
 module.exports = {
   init, dbKind, newId,
   createUser, findUserByEmail, getUserById, listUsers, updateUserSubscription,
   listAgents, createAgent, getAgent, updateAgent, deleteAgent,
   createOrder, findOrderBySessionId, findOrderById, ordersForCustomer, allOrders, updateOrder,
   listLeads, addLead, getSetting, setSetting,
+  recordVisit, visitsSince, createContact, countContactsSince, countUsersSince,
 };
