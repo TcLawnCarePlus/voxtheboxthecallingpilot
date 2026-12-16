@@ -66,7 +66,14 @@ async function buyLeadPool() {
   try {
     const size = Number(document.getElementById("lp-size").value);
     const res = await api("/api/billing/checkout/lead-pool", { method: "POST", body: JSON.stringify({ category: lpCategory, size }) });
-    document.getElementById("lp-msg").textContent = "Checkout created (test mode). Order " + res.order.id + " awaits payment; once paid it lands in pending_owner for owner review.";
+    const msg = document.getElementById("lp-msg");
+    msg.textContent = "Checkout created (test mode). Order " + res.order.id + " awaits payment; once paid it lands in pending_owner for owner review. ";
+    if (res.checkoutUrl) {
+      const a = document.createElement("a");
+      a.href = res.checkoutUrl; a.textContent = "Open Stripe checkout"; a.rel = "noopener";
+      msg.appendChild(a);
+      window.location.href = res.checkoutUrl;
+    }
   } catch (e) { document.getElementById("lp-msg").textContent = e.message; }
 }
 
@@ -87,7 +94,14 @@ async function checkoutSub() {
     const period = document.getElementById("bill-period").value;
     const agentCount = Number(document.getElementById("bill-agents").value) || 1;
     const res = await api("/api/billing/checkout/subscription", { method: "POST", body: JSON.stringify({ billingPeriod: period, agentCount }) });
-    document.getElementById("bill-msg").textContent = "Checkout created (test mode). Total " + money(res.totalDollars) + ". Open the checkout link to continue in test mode.";
+    const msg = document.getElementById("bill-msg");
+    msg.textContent = "Checkout created (test mode). Total " + money(res.totalDollars) + ". ";
+    if (res.checkoutUrl) {
+      const a = document.createElement("a");
+      a.href = res.checkoutUrl; a.textContent = "Open Stripe checkout"; a.rel = "noopener";
+      msg.appendChild(a);
+      window.location.href = res.checkoutUrl;
+    }
   } catch (e) { document.getElementById("bill-msg").textContent = e.message; }
 }
 
