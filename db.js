@@ -44,6 +44,12 @@ const TABLES_SQL = {
     id TEXT PRIMARY KEY, path TEXT NOT NULL, referrer TEXT,
     user_agent TEXT, ip_hash TEXT, is_bot INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL)`,
+  lead_pages: `CREATE TABLE IF NOT EXISTS lead_pages (
+    id TEXT PRIMARY KEY, customer_id TEXT NOT NULL, call_id TEXT NOT NULL,
+    name TEXT, phone TEXT, email TEXT, notes TEXT, outcome TEXT,
+    duration_seconds INTEGER NOT NULL DEFAULT 0,
+    source TEXT NOT NULL DEFAULT 'call_auto_build', created_at TEXT NOT NULL,
+    UNIQUE (customer_id, call_id))`,
   contacts: `CREATE TABLE IF NOT EXISTS contacts (
     id TEXT PRIMARY KEY, name TEXT, business TEXT, email TEXT NOT NULL,
     phone TEXT, message TEXT, created_at TEXT NOT NULL)`,
@@ -328,6 +334,50 @@ async function addLead(customerId, { name, phone, email, source }) {
   return { id, customerId, name, phone: phone || null, email: email || null, source: source || "import", status: "new", createdAt: now };
 }
 
+// --- lead pages (45-second auto-build; idempotent per call) --------------
+function toLeadPage(row) {
+  if (!row) return null;
+  return {
+    id: row.id, customerId: row.customer_id, callId: row.call_id,
+    name: row.name, phone: row.phone, email: row.email, notes: row.notes,
+    outcome: row.outcome, durationSeconds: row.duration_seconds,
+    source: row.source, createdAt: row.created_at,
+  };
+}
+
+async function findLeadPageByCall(customerId, callId) {
+  const row = usePostgres
+    ? (await pgQuery("SELECT * FROM lead_pages WHERE customer_id = $1 AND call_id = $2", [customerId, callId])).rows[0]
+    : sqlRow("SELECT * FROM lead_pages WHERE customer_id = ? AND call_id = ?", [customerId, callId]);
+  return toLeadPage(row);
+}
+
+async function createLeadPageIdempotent(customerId, fields) {
+  const existing = await findLeadPageByCall(customerId, fields.callId);
+  if (existing) return { leadPage: existing, created: false };
+  const id = newId("lp");
+  const now = new Date().toISOString();
+  const params = [id, customerId, fields.callId, fields.name || null, fields.phone || null,
+    fields.email || null, fields.notes || null, fields.outcome || null,
+    fields.durationSeconds || 0, fields.source || "call_auto_build", now];
+  try {
+    if (usePostgres) {
+      await pgQuery("INSERT INTO lead_pages (id, customer_id, call_id, name, phone, email, notes, outcome, duration_seconds, source, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT (customer_id, call_id) DO NOTHING", params);
+    } else {
+      sqlRun("INSERT OR IGNORE INTO lead_pages (id, customer_id, call_id, name, phone, email, notes, outcome, duration_seconds, source, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)", params);
+    }
+  } catch { /* unique race: fall through to re-read */ }
+  const leadPage = await findLeadPageByCall(customerId, fields.callId);
+  return { leadPage, created: Boolean(leadPage && leadPage.id === id) };
+}
+
+async function listLeadPages(customerId) {
+  const rows = usePostgres
+    ? (await pgQuery("SELECT * FROM lead_pages WHERE customer_id = $1 ORDER BY created_at DESC", [customerId])).rows
+    : sqlRows("SELECT * FROM lead_pages WHERE customer_id = ? ORDER BY created_at DESC", [customerId]);
+  return rows.map(toLeadPage);
+}
+
 // --- settings (per customer, e.g. owner ding email) ----------------------
 async function getSetting(customerId, key, fallback) {
   const row = usePostgres
@@ -416,6 +466,7 @@ module.exports = {
   createUser, findUserByEmail, getUserById, listUsers, updateUserSubscription,
   listAgents, createAgent, getAgent, updateAgent, deleteAgent,
   createOrder, findOrderBySessionId, findOrderById, ordersForCustomer, allOrders, updateOrder,
-  listLeads, addLead, getSetting, setSetting,
+  listLeads, addLead, createLeadPageIdempotent, listLeadPages, findLeadPageByCall,
+  getSetting, setSetting,
   recordVisit, visitsSince, createContact, countContactsSince, countUsersSince,
 };

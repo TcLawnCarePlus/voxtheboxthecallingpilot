@@ -1,4 +1,4 @@
-// VoxTheBoxTheCallingPilot — Stripe billing (TEST MODE ONLY).
+// VoxTheBoxTheCallingPilot — Stripe billing (mode-gated test/live).
 //
 // Subscription Checkout, Lead Pool Checkout, and the Stripe webhook for
 // the bundled-model build. Pricing and standing rules match the settled
@@ -19,9 +19,10 @@
 //     operator configures inside their own Stripe dashboard — never put
 //     bank, routing, or account numbers in this file.
 //
-// TEST MODE ONLY. Live keys are refused at boot: if a sk_live_ key is
-// pasted in, billing disables itself and logs a warning, so no real
-// charge can ever be created from here.
+// MODE GATE: BILLING_MODE=test (default) accepts only sk_test_/pk_test_.
+// BILLING_MODE=live accepts only sk_live_/pk_live_. Any mismatch refuses
+// billing with a clear log — flipping to live is an explicit env change
+// by the operator, never just pasting a live key.
 
 const SUBSCRIPTION_PRICES = {
   monthly: { base: 99, perAgent: 112 },
@@ -76,10 +77,36 @@ function prorationCreditCents({ daysActive, daysInMonth }) {
   return 11200 - prorationOwedCents({ daysActive, daysInMonth });
 }
 
-// --- Stripe client: test keys only ---------------------------------------
-const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "";
-const STRIPE_PUBLISHABLE_KEY = process.env.STRIPE_PUBLISHABLE_KEY || "";
-const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "";
+// --- Stripe client: explicit mode gate ----------------------------------
+function resolveBillingConfig(env) {
+  const mode = String(env.BILLING_MODE || "test").toLowerCase();
+  const secret = env.STRIPE_SECRET_KEY || "";
+  const publishable = env.STRIPE_PUBLISHABLE_KEY || "";
+  const webhookSecret = env.STRIPE_WEBHOOK_SECRET || "";
+  if (mode !== "test" && mode !== "live") {
+    return { mode, configured: false, reason: "invalid_mode", secret, publishable, webhookSecret,
+      message: "BILLING_MODE must be 'test' or 'live' (got an unsupported value). Billing is disabled." };
+  }
+  if (!secret) {
+    return { mode, configured: false, reason: "missing_secret", secret, publishable, webhookSecret,
+      message: "STRIPE_SECRET_KEY is not set. Billing is disabled until " + mode + "-mode keys are set." };
+  }
+  const wantSecret = mode === "live" ? "sk_live_" : "sk_test_";
+  const wantPublishable = mode === "live" ? "pk_live_" : "pk_test_";
+  if (!secret.startsWith(wantSecret) || (publishable && !publishable.startsWith(wantPublishable))) {
+    return { mode, configured: false, reason: "key_mode_mismatch", secret, publishable, webhookSecret,
+      message: "Stripe key/mode mismatch: BILLING_MODE=" + mode + " requires " + wantSecret + " / " + wantPublishable +
+        " keys, but the configured keys are a different type. Billing is disabled; no charge can be created." };
+  }
+  return { mode, configured: true, reason: "ok", secret, publishable, webhookSecret,
+    message: "Stripe " + mode + " mode is configured." };
+}
+
+const billingConfig = resolveBillingConfig(process.env);
+const BILLING_MODE = billingConfig.mode;
+const STRIPE_SECRET_KEY = billingConfig.secret;
+const STRIPE_PUBLISHABLE_KEY = billingConfig.publishable;
+const STRIPE_WEBHOOK_SECRET = billingConfig.webhookSecret;
 
 let stripeSdk = null;
 let stripeSdkMissing = false;
@@ -89,25 +116,29 @@ try {
   stripeSdkMissing = true;
 }
 
-const stripeIsTestKey =
-  STRIPE_SECRET_KEY.startsWith("sk_test_") &&
-  (STRIPE_PUBLISHABLE_KEY === "" || STRIPE_PUBLISHABLE_KEY.startsWith("pk_test_"));
 const stripeHasLiveKey =
   STRIPE_SECRET_KEY.startsWith("sk_live_") || STRIPE_PUBLISHABLE_KEY.startsWith("pk_live_");
 
 let stripe = null;
-if (!stripeSdkMissing && STRIPE_SECRET_KEY && stripeIsTestKey) {
+if (!stripeSdkMissing && billingConfig.configured) {
   stripe = stripeSdk(STRIPE_SECRET_KEY);
+}
+if (!billingConfig.configured && billingConfig.reason !== "missing_secret") {
+  console.warn("[vox] " + billingConfig.message);
 }
 
 const billingConfigured = Boolean(stripe);
+const billingMode = billingConfigured ? BILLING_MODE : "not_configured";
 const webhookConfigured = Boolean(stripe && STRIPE_WEBHOOK_SECRET);
+
+function billingStatus() {
+  return { configured: billingConfigured, mode: billingMode, requestedMode: BILLING_MODE,
+    webhookConfigured, reason: billingConfigured ? "ok" : billingConfig.reason };
+}
 
 function billingNotConfiguredMessage() {
   if (stripeSdkMissing) return "Stripe payments are not set up on this server yet: the Stripe SDK is not installed (run `npm install`).";
-  if (stripeHasLiveKey) return "Stripe payments are not set up on this server yet: a live Stripe key was found, and this build only runs in test mode. Replace it with a test key (sk_test_...) from the Stripe dashboard's test mode.";
-  if (!STRIPE_SECRET_KEY) return "Stripe payments are not set up on this server yet: STRIPE_SECRET_KEY is not set. Add the test-mode keys from the Stripe dashboard (test mode only) and restart the server.";
-  return "Stripe payments are not configured on this server.";
+  return "Stripe payments are not set up on this server yet: " + billingConfig.message;
 }
 
 function checkoutBaseUrl(publicBaseUrl, port) {
@@ -203,7 +234,8 @@ function applySubscriptionEvent(event) {
 module.exports = {
   SUBSCRIPTION_PRICES, LEAD_POOL_SIZES, LEAD_POOL_PRICES, MAX_AGENTS_PER_CHECKOUT,
   subscriptionTotal, leadPoolPrice, prorationOwedCents, prorationCreditCents,
-  billingConfigured, webhookConfigured, stripeHasLiveKey, stripeSdkMissing,
+  billingConfigured, billingMode, BILLING_MODE, billingStatus, resolveBillingConfig,
+  webhookConfigured, stripeHasLiveKey, stripeSdkMissing,
   billingNotConfiguredMessage, checkoutBaseUrl,
   createSubscriptionCheckout, createLeadPoolCheckout,
   verifyStripeWebhook, applyCheckoutCompleted, applySubscriptionEvent,

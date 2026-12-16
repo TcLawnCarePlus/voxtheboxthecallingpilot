@@ -132,6 +132,7 @@
       <p id="lead-msg" class="muted"></p>
     </div>
     <div class="card"><h3>Your leads</h3><button class="secondary" onclick="loadLeads()">Refresh</button><div id="leads-list"></div></div>
+    <div class="card"><h3>Auto-built lead pages (calls over 45 seconds)</h3><button class="secondary" onclick="loadLeadPages()">Refresh</button><div id="lead-pages-list"></div></div>
   </section>
 
   <!-- LEAD POOL -->
@@ -150,7 +151,7 @@
       </label>
       <p class="price">Selected: <span id="lp-price">—</span></p>
       <table id="lp-table"><thead><tr><th>Size</th><th>Price</th></tr></thead><tbody></tbody></table>
-      <button class="cta" onclick="buyLeadPool()">Buy this Lead Pool (test checkout)</button>
+      <button class="cta" onclick="buyLeadPool()">Buy this Lead Pool (checkout)</button>
       <p id="lp-msg" class="muted"></p>
     </div>
     <div class="card"><h3>Owner hold</h3><p>Every Lead Pool order lands in <strong>pending_owner</strong> ("awaiting owner review"). The owner releases it; only then does fulfillment begin (provider pull, dedupe, DNC scrub). No scrub, no delivery.</p></div>
@@ -167,7 +168,7 @@
       <p class="price">Total: <span id="bill-total">—</span></p>
       <p class="muted">Created active logins are the billing record. Deactivate a seat and it stops counting, with prorated math: $112 ÷ days in month × days active.</p>
       <button class="cta" onclick="calcBilling()">Calculate</button>
-      <button class="secondary" onclick="checkoutSub()">Start test checkout</button>
+      <button class="secondary" onclick="checkoutSub()">Start checkout</button>
       <p id="bill-msg" class="muted"></p>
     </div>
     <div class="card"><h3>Proration examples</h3>
@@ -185,6 +186,15 @@
     <h2>Live Calls</h2>
     <div class="demo-note">Sample data only — no live calls are placed from this build.</div>
     <div class="card"><button class="secondary" onclick="loadCalls()">Refresh sample calls</button><div id="calls-list"></div></div>
+    <div class="card"><h3>45-second auto-build (demo)</h3>
+      <p class="muted">A call over 45 seconds auto-builds a lead page from the call info. Try a demo completion:</p>
+      <label>Name <input id="dc-name" placeholder="Caller name"></label>
+      <label>Phone <input id="dc-phone" placeholder="Caller phone"></label>
+      <label>Duration (seconds) <input id="dc-duration" type="number" value="60"></label>
+      <label>Notes <input id="dc-notes" placeholder="Call notes"></label>
+      <button class="cta" onclick="demoCompleteCall()">Complete demo call</button>
+      <p id="dc-msg" class="muted"></p>
+    </div>
   </section>
 
   <!-- AGENTS -->
@@ -313,6 +323,6 @@
   <span class="wordmark"><span class="r">Vox</span><span class="g">The</span><span class="r">Box</span><span class="g">Calling</span><span class="r">Pilot</span></span> — Smarter conversations. Greater results.<br>
   Demo build: sample data only. HIPAA / SOC 2 / SLA are roadmap items, not claims.
 </footer>
-<script src="/app.js?v=2"></script>
+<script src="/app.js?v=3"></script>
 </body>
 </html>

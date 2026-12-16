@@ -15,8 +15,10 @@ The and Calling silver/gray. App text in Outfit.
 
 The published demo artifact is untouched. This is a separate codebase
 assembled to **match** that demo for hosting on Render. It is also not a
-live calling product yet: no live calls are placed, no live payments are
-charged, and HIPAA / SOC 2 / SLA are roadmap-only, never claimed.
+live calling product yet: no live calls are placed and no live payments
+are charged until the operator completes the go-live checklist below
+(mode-gated billing, Telnyx carrier, AI provider — all ready-for-key in
+code). HIPAA / SOC 2 / SLA are roadmap-only, never claimed.
 
 ## Pricing (settled)
 
@@ -114,45 +116,74 @@ Render's free plan the web service sleeps when idle and the free
 Postgres database is time-limited, so a persistent database is worth
 confirming before relying on it for real bookings.
 
-### Environment variables (Render dashboard → Environment)
+### Environment variables (host dashboard → Environment; names only)
 
 | Variable | Required? | Purpose |
 |---|---|---|
-| `DATABASE_URL` | Yes on Render | Postgres connection string (set automatically when the Render database is attached). |
+| `DATABASE_URL` | Yes in production | Postgres connection string. |
 | `SESSION_SECRET` | Yes | Long random value signing login cookies. |
-| `OWNER_EMAIL` / `OWNER_PASSWORD` | For Owner Console | Owner login; password is hashed at boot and never stored. |
-| `PUBLIC_BASE_URL` | For Stripe redirects | Public HTTPS address, no trailing slash. |
-| `STRIPE_SECRET_KEY` | For billing | **Test key only** (`sk_test_`). A live `sk_live_` key is refused at startup. |
-| `STRIPE_PUBLISHABLE_KEY` | For billing | Test key only (`pk_test_`). |
-| `STRIPE_WEBHOOK_SECRET` | For billing | Test-mode webhook secret (`whsec_`) for `/webhooks/stripe`. |
-| `AI_PROVIDER_API_KEY` / `AI_MODEL` / `AI_API_BASE_URL` | No | OpenAI-compatible AI provider; empty = scripted fallback replies. |
-| `PLATFORM_CARRIER_API_KEY` / `PLATFORM_CARRIER_ACCOUNT_ID` | Deferred | Platform carrier account. **Leave empty** until the operator creates the carrier account themselves. |
+| `OWNER_EMAIL` / `OWNER_PASSWORD` | For Owner Console | Owner login; password hashed at boot, never stored. |
+| `PUBLIC_BASE_URL` | For Stripe/Telnyx webhooks | Public HTTPS address, no trailing slash. |
+| `BILLING_MODE` | For billing | `test` (default) or `live`. Explicit gate: keys must match the mode or billing refuses with a clear log. |
+| `STRIPE_SECRET_KEY` | For billing | `sk_test_` in test mode, `sk_live_` only with `BILLING_MODE=live`. |
+| `STRIPE_PUBLISHABLE_KEY` | For billing | `pk_test_` / `pk_live_` matching the mode. |
+| `STRIPE_WEBHOOK_SECRET` | For billing | Webhook secret (`whsec_`) for `/webhooks/stripe` in the same mode. |
+| `TELNYX_API_KEY` | For live calling | Platform Telnyx API key (alias `PLATFORM_CARRIER_API_KEY`). |
+| `TELNYX_CONNECTION_ID` | For live calling | Telnyx Call Control connection/app ID (alias `PLATFORM_CARRIER_CONNECTION_ID`). |
+| `TELNYX_FROM_NUMBER` | For live calling | Platform outbound number, E.164 (alias `PLATFORM_CARRIER_FROM_NUMBER`). |
+| `TELNYX_PUBLIC_KEY` | Recommended | Telnyx webhook Ed25519 public key; when set, `/webhooks/telnyx` verifies signatures. |
+| `AI_API_KEY` / `AI_MODEL` | For live AI | OpenAI-compatible provider (aliases `AI_PROVIDER_API_KEY`). Empty = scripted fallback. |
+| `AI_BASE_URL` | No | Provider base URL (alias `AI_API_BASE_URL`); defaults to OpenAI. |
+| `RESEND_API_KEY` / `ALERT_EMAIL` / `RESEND_FROM` | No | Owner email alerts; empty = no-op. |
 
 ## API summary
 
-- `GET /api/health` — `{ ok, db, billing, carrier }`.
-- `POST /api/auth/signup` — business name, email, password (10+ chars). Logs in immediately.
-- `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`.
-- `GET /api/billing/pricing` — subscription + Lead Pool tables.
-- `GET /api/billing/proration?daysActive=&daysInMonth=` — owed + credit.
-- `POST /api/billing/checkout/subscription` — base + per-agent × agent count (test checkout).
-- `POST /api/billing/checkout/lead-pool` — category + size (test checkout).
-- `GET /api/billing/orders`, `GET /api/billing/status`.
-- `GET/POST /api/agents`, `POST /api/agents/:id/deactivate`, `POST /api/agents/:id/reactivate`, `DELETE /api/agents/:id`.
-- `GET/POST /api/leads`, `POST /api/leads/import` (free import path).
-- `GET /api/calls`, `POST /api/calls/incoming-demo` (sample data only).
-- `POST /webhooks/stripe` — signature-verified; checkout completion moves Lead Pool orders to `pending_owner`, never to delivered.
-- Owner: `POST /api/owner/login`, `GET /api/owner/summary`, `GET /api/owner/customers`, `GET /api/owner/orders`, `POST /api/owner/orders/:id/release`.
+- `GET /api/health` — `{ ok, db, billing: test|live|not_configured, ai: {configured}, carrier }`.
+- `POST /api/auth/signup|login|logout`, `GET /api/auth/me`.
+- `GET /api/billing/pricing|proration|orders|status`,
+  `POST /api/billing/checkout/subscription|lead-pool`.
+- `GET/POST /api/agents`, deactivate/reactivate/delete.
+- `GET/POST /api/leads`, `POST /api/leads/import` (free import; leads work in the dialer).
+- `GET /api/calls`, `POST /api/calls/incoming-demo` (sample data),
+  `POST /api/calls/outbound` (real Telnyx call only when carrier env is
+  set; otherwise 503 `carrier_unconfigured`, nothing placed),
+  `GET /api/calls/:callControlId/status`,
+  `POST /api/calls/demo-complete` (demo completion; >45s auto-builds lead page).
+- `GET /api/lead-pages` — auto-built lead pages (calls over 45 seconds,
+  idempotent per call).
+- `GET /api/ai/status`, `POST /api/ai/reply` (provider or scripted fallback).
+- `POST /webhooks/stripe` — signature-verified; Lead Pool → `pending_owner`, never delivered.
+- `POST /webhooks/telnyx` — Ed25519-verified when `TELNYX_PUBLIC_KEY` set;
+  call-ended >45s auto-builds the lead page.
+- Owner: login, summary, customers, orders, order release.
 
-## What is still needed before a live deploy (none done here)
+## Tests
 
-1. **Code home / repo** — push this folder to a Git repo so Render can pull it.
-2. **Render service** — create the web service from the repo or `render.yaml` (free plan to start).
-3. **Database** — attach Render Postgres so `DATABASE_URL` is set (step 3 of the go-live plan).
-4. **Stripe test keys + webhook** — a computer step: test keys and the test-mode webhook secret go in Render's environment (keys never in chat), then a test charge with card 4242 4242 4242 4242. Live activation is a separate operator step (identity verification + payout/bank details inside Stripe) and is NOT done here.
-5. **Carrier account** — deferred. The operator creates the platform carrier account themselves when ready; until then, calling stays demo-only.
-6. **Domain** — point the company domain at the service afterward, if wanted.
-7. **Owner setup** — owner opens the Owner Console once on the live site and sets the owner login via environment (already documented above).
+`npm test` — billing mode gate, carrier unconfigured + Telnyx request/
+webhook verification (mocked), AI fallback/provider (mocked), 45-second
+auto-build (44s no / 45s no / 46s yes / duplicate idempotent), lead import.
+
+## Go-live checklist (operator-only steps; code is ready)
+
+1. **Stripe live** — operator activates live payments in the Vox Stripe
+   account (identity/tax/payout inside Stripe), creates the live webhook
+   → `PUBLIC_BASE_URL/webhooks/stripe`, pastes live keys + webhook secret
+   into host env, sets `BILLING_MODE=live`, redeploys, verifies
+   `/api/health` shows `billing: "live"`, one small real charge + refund.
+2. **Telnyx** — operator creates the Telnyx account, buys a number,
+   creates a Call Control connection with webhook
+   `PUBLIC_BASE_URL/webhooks/telnyx`, pastes `TELNYX_API_KEY` /
+   `TELNYX_CONNECTION_ID` / `TELNYX_FROM_NUMBER` / `TELNYX_PUBLIC_KEY`,
+   redeploys, test call to the operator's verified number first.
+3. **AI provider** — operator creates provider account, pastes
+   `AI_API_KEY` + `AI_MODEL` (+ `AI_BASE_URL` if not OpenAI), redeploys,
+   verifies health `ai.configured: true`.
+4. **Domain** — register/point domain, update `PUBLIC_BASE_URL` and
+   Stripe/Telnyx webhook URLs if it changes.
+5. **Lead Pool supply** — before selling leads: FTC SAN registration,
+   DNC scrubbing service, data provider. Orders stay `pending_owner`;
+   no scrub, no delivery.
+6. **Final reveal** — full end-to-end test shown to the owner before launch.
 
 ## What was deliberately left out (superseded)
 

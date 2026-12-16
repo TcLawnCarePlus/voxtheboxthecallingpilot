@@ -67,7 +67,7 @@ async function buyLeadPool() {
     const size = Number(document.getElementById("lp-size").value);
     const res = await api("/api/billing/checkout/lead-pool", { method: "POST", body: JSON.stringify({ category: lpCategory, size }) });
     const msg = document.getElementById("lp-msg");
-    msg.textContent = "Checkout created (test mode). Order " + res.order.id + " awaits payment; once paid it lands in pending_owner for owner review. ";
+    msg.textContent = "Checkout created. Order " + res.order.id + " awaits payment; once paid it lands in pending_owner for owner review. ";
     if (res.checkoutUrl) {
       const a = document.createElement("a");
       a.href = res.checkoutUrl; a.textContent = "Open Stripe checkout"; a.rel = "noopener";
@@ -95,7 +95,7 @@ async function checkoutSub() {
     const agentCount = Number(document.getElementById("bill-agents").value) || 1;
     const res = await api("/api/billing/checkout/subscription", { method: "POST", body: JSON.stringify({ billingPeriod: period, agentCount }) });
     const msg = document.getElementById("bill-msg");
-    msg.textContent = "Checkout created (test mode). Total " + money(res.totalDollars) + ". ";
+    msg.textContent = "Checkout created. Total " + money(res.totalDollars) + ". ";
     if (res.checkoutUrl) {
       const a = document.createElement("a");
       a.href = res.checkoutUrl; a.textContent = "Open Stripe checkout"; a.rel = "noopener";
@@ -220,6 +220,30 @@ async function loadCalls() {
     document.getElementById("calls-list").innerHTML = res.calls.map((c) =>
       "<p>" + c.caller + " — " + c.direction + " — " + c.status + " — " + c.durationSeconds + "s</p>").join("");
   } catch (e) { document.getElementById("calls-list").textContent = e.message; }
+}
+
+function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+async function loadLeadPages() {
+  try {
+    const pages = await api("/api/lead-pages");
+    document.getElementById("lead-pages-list").innerHTML = pages.length
+      ? pages.map((l) => "<p><strong>" + esc(l.name || "Caller") + "</strong> — " + esc(l.phone || "") + " — " + l.durationSeconds + "s call — " + esc(l.outcome || "") + (l.notes ? "<br>" + esc(l.notes) : "") + "</p>").join("")
+      : "<p class='muted'>No auto-built lead pages yet. Calls over 45 seconds build one automatically.</p>";
+  } catch (e) { document.getElementById("lead-pages-list").textContent = e.message; }
+}
+async function demoCompleteCall() {
+  try {
+    const res = await api("/api/calls/demo-complete", { method: "POST", body: JSON.stringify({
+      callId: "demo-" + Date.now(),
+      name: document.getElementById("dc-name").value,
+      phone: document.getElementById("dc-phone").value,
+      durationSeconds: Number(document.getElementById("dc-duration").value),
+      notes: document.getElementById("dc-notes").value, outcome: "completed" }) });
+    document.getElementById("dc-msg").textContent = res.leadPage
+      ? "Lead page auto-built for " + (res.leadPage.name || "caller") + " (" + res.leadPage.durationSeconds + "s call). See My Leads."
+      : "No lead page — call was not over 45 seconds.";
+    loadLeadPages();
+  } catch (e) { document.getElementById("dc-msg").textContent = e.message; }
 }
 
 // --- Dialer + incoming pop-up ------------------------------------------------

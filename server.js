@@ -9,8 +9,8 @@
 // no per-customer connect endpoints, no per-customer webhooks.
 //
 // What this is not: a live calling product. No live calls are placed,
-// no live payments are charged (Stripe test mode only, live keys
-// refused), and HIPAA / SOC 2 / SLA claims are roadmap-only.
+// no live payments are charged unless BILLING_MODE=live with live
+// keys, and HIPAA / SOC 2 / SLA claims are roadmap-only.
 //
 // Secrets come only from the environment. Nothing secret is logged or
 // returned by an API route.
@@ -21,7 +21,10 @@ const express = require("express");
 
 const db = require("./db");
 const billing = require("./billing");
-const { carrierStatus } = require("./carrier");
+const carrier = require("./carrier");
+const { carrierStatus } = carrier;
+const ai = require("./ai");
+const leadpages = require("./leadpages");
 
 const PORT = Number(process.env.PORT || 3000);
 const PUBLIC_BASE_URL = (process.env.PUBLIC_BASE_URL || "").replace(/\/$/, "");
@@ -161,6 +164,36 @@ app.post("/webhooks/stripe", express.raw({ type: "application/json" }), async (r
   }
 });
 
+// Telnyx call webhook (raw body for Ed25519 verification when
+// TELNYX_PUBLIC_KEY is set). Call-ended events over 45s auto-build a
+// lead page (idempotent per call).
+app.post("/webhooks/telnyx", express.raw({ type: "application/json" }), async (req, res) => {
+  try {
+    const cfg = carrier.carrierConfig();
+    if (cfg.publicKey) {
+      const check = carrier.verifyTelnyxWebhook(
+        req.body, req.headers["telnyx-signature-ed25519"], req.headers["telnyx-timestamp"], cfg.publicKey);
+      if (!check.verified) return res.status(401).json({ error: "Invalid Telnyx webhook signature." });
+    }
+    let payload = {};
+    try { payload = JSON.parse(req.body.toString("utf8") || "{}"); } catch { return res.status(400).json({ error: "Invalid JSON." }); }
+    const event = carrier.parseCallEvent(payload);
+    let autoBuild = null;
+    if (event.ended && event.customerId) {
+      autoBuild = await leadpages.autoBuildLeadPage(db, {
+        customerId: event.customerId, callId: event.callId,
+        name: null, phone: event.direction === "incoming" ? event.from : event.to,
+        notes: event.hangupCause ? "Hangup cause: " + event.hangupCause : null,
+        outcome: event.hangupCause || "completed",
+        durationSeconds: event.durationSeconds, source: "telnyx_webhook",
+      });
+    }
+    return res.json({ received: true, eventType: event.eventType, leadPageCreated: Boolean(autoBuild && autoBuild.created) });
+  } catch (err) {
+    return res.status(err.statusCode || 400).json({ error: err.message });
+  }
+});
+
 app.use(express.json({ limit: "1mb" }));
 
 // --- visit logging (page views only; hashed IP, no raw IP stored) ---------
@@ -219,7 +252,7 @@ function orderView(order) {
 }
 
 app.get("/api/health", (req, res) => {
-  res.json({ ok: true, db: db.dbKind(), billing: billing.billingConfigured ? "test" : "not_configured", carrier: carrierStatus() });
+  res.json({ ok: true, db: db.dbKind(), billing: billing.billingMode, ai: ai.aiStatus(), carrier: carrierStatus() });
 });
 
 app.get("/api/carrier", (req, res) => res.json(carrierStatus()));
@@ -296,7 +329,7 @@ app.get("/api/billing/pricing", (req, res) => {
     exampleYearly5Agents: billing.SUBSCRIPTION_PRICES.yearly.base + billing.SUBSCRIPTION_PRICES.yearly.perAgent * 5,
     leadPoolSizes: billing.LEAD_POOL_SIZES,
     leadPoolPrices: billing.LEAD_POOL_PRICES,
-    billingConfigured: billing.billingConfigured,
+    billingConfigured: billing.billingConfigured, billingMode: billing.billingMode,
   });
 });
 
@@ -352,9 +385,10 @@ app.get("/api/billing/status", requireCustomer, (req, res) => {
   res.json({
     subscriptionStatus: req.user.subscriptionStatus, billingPeriod: req.user.billingPeriod,
     agentCount: req.user.agentCount, billingConfigured: billing.billingConfigured,
+    billingMode: billing.billingMode,
     note: billing.billingConfigured
-      ? "Stripe test mode is configured."
-      : "Stripe is not configured on this server yet (test keys only).",
+      ? "Stripe " + billing.billingMode + " mode is configured."
+      : "Stripe is not configured on this server yet.",
   });
 });
 
@@ -468,6 +502,62 @@ app.post("/api/calls/incoming-demo", requireCustomer, (req, res) => {
   });
 });
 
+// Outbound call: real Telnyx call only when carrier env is configured;
+// otherwise honest 503 carrier_unconfigured and nothing is placed.
+app.post("/api/calls/outbound", requireCustomer, async (req, res) => {
+  try {
+    const { to, name, notes } = req.body || {};
+    const callId = db.newId("call");
+    const result = await carrier.createOutboundCall({
+      to, customerId: req.user.id, callId,
+      webhookUrl: PUBLIC_BASE_URL ? PUBLIC_BASE_URL + "/webhooks/telnyx" : undefined,
+    });
+    res.status(201).json({ ...result, callId, name: name || null, notes: notes || null, demo: false });
+  } catch (err) {
+    res.status(err.statusCode || 400).json({ error: err.message, code: err.code || null, demoOnly: !carrier.carrierConfigured() });
+  }
+});
+
+app.get("/api/calls/:callControlId/status", requireCustomer, async (req, res) => {
+  try {
+    res.json(await carrier.getCallStatus(req.params.callControlId));
+  } catch (err) {
+    res.status(err.statusCode || 400).json({ error: err.message, code: err.code || null });
+  }
+});
+
+// Demo call completion: exercises the 45-second auto-build without a
+// live carrier. Duration > 45s creates the lead page (idempotent).
+app.post("/api/calls/demo-complete", requireCustomer, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const result = await leadpages.autoBuildLeadPage(db, {
+      customerId: req.user.id,
+      callId: body.callId || db.newId("democall"),
+      name: body.name, phone: body.phone, email: body.email,
+      notes: body.notes, outcome: body.outcome || "completed",
+      durationSeconds: Number(body.durationSeconds), source: "demo_call",
+    });
+    res.status(result.created ? 201 : 200).json({ demo: true, ...result });
+  } catch (err) {
+    res.status(err.statusCode || 400).json({ error: err.message });
+  }
+});
+
+app.get("/api/lead-pages", requireCustomer, async (req, res) => {
+  res.json(await db.listLeadPages(req.user.id));
+});
+
+// --- AI replies (provider when key set, scripted fallback otherwise) ----
+app.get("/api/ai/status", requireCustomer, (req, res) => res.json(ai.aiStatus()));
+app.post("/api/ai/reply", requireCustomer, async (req, res) => {
+  try {
+    res.json(await ai.generateReply({ message: (req.body || {}).message, context: (req.body || {}).context }));
+  } catch (err) {
+    res.status(err.statusCode || 400).json({ error: err.message });
+  }
+});
+
 // --- owner console --------------------------------------------------------
 function requireOwner(req, res, next) {
   if (!ownerEnabled) return res.status(503).json({ error: "Owner access is not enabled on this server (OWNER_EMAIL / OWNER_PASSWORD are not set)." });
@@ -520,7 +610,7 @@ app.post("/api/owner/orders/:id/release", requireOwner, async (req, res) => {
 
 // --- billing result pages --------------------------------------------------
 app.get("/billing/success", (req, res) => {
-  res.send("<h1>Payment received (test mode)</h1><p>Thank you. Lead Pool orders wait for owner review before delivery — no scrub, no delivery.</p>");
+  res.send("<h1>Payment received" + (billing.billingMode === "test" ? " (test mode)" : "") + "</h1><p>Thank you. Lead Pool orders wait for owner review before delivery — no scrub, no delivery.</p>");
 });
 
 app.get("/billing/cancel", (req, res) => {
@@ -593,11 +683,10 @@ async function main() {
   await db.init();
   maybeSendDailySummary();
   setInterval(maybeSendDailySummary, SUMMARY_INTERVAL_MS).unref();
-  if (billing.stripeHasLiveKey) {
-    console.warn("[vox] A live Stripe key was found and REFUSED. Billing is disabled; use test-mode keys only.");
-  }
   if (!billing.billingConfigured) {
-    console.warn("[vox] Stripe is not configured (test keys only). Billing endpoints answer 503 until test keys are set.");
+    console.warn("[vox] Stripe is not configured (" + billing.billingStatus().reason + "). Billing endpoints answer 503 until BILLING_MODE-matching keys are set.");
+  } else {
+    console.log("[vox] Stripe billing mode: " + billing.billingMode + ".");
   }
   app.listen(PORT, () => {
     console.log(`[vox] Listening on port ${PORT} (db: ${db.dbKind()}, carrier: ${carrierStatus().configured ? "configured" : "deferred"})`);
