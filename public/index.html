@@ -20,7 +20,8 @@
   <button data-page="dashboard">Dashboard</button>
   <button data-page="dialer">Live Dialer</button>
   <button data-page="leads">My Leads</button>
-  <button data-page="leadpool">Lead Pool</button>
+  <!-- Lead Pool is a separate page, added down the line: button place reserved, hidden for now -->
+  <button data-page="leadpool" hidden aria-hidden="true" tabindex="-1">Lead Pool</button>
   <button data-page="billing">Seats &amp; Billing</button>
   <button data-page="calls">Live Calls</button>
   <button data-page="agents">Agents</button>
@@ -98,7 +99,7 @@
     <div class="card"><h3>Today (sample)</h3><p>Calls handled: 42 · Answered: 38 · Missed: 4 · Talk time: 3h 12m</p><p id="dash-me" class="muted"></p></div>
     <div class="card"><h3>Quick actions</h3>
       <button class="secondary" onclick="showPage('dialer')">Open Live Dialer</button>
-      <button class="secondary" onclick="showPage('leadpool')">Browse Lead Pool</button>
+      <button class="secondary" onclick="showPage('leadpool')" hidden aria-hidden="true" tabindex="-1">Browse Lead Pool</button>
       <button class="secondary" onclick="showPage('agents')">Manage Agents</button>
     </div>
   </section>
