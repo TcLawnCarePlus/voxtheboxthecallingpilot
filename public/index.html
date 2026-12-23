@@ -68,7 +68,7 @@
       <p>Example: 5 agents = <strong>$689/mo</strong>.</p>
       <p>Yearly: <strong>$1,290</strong>/year base (two months free) + <strong>$1,025</strong>/agent/year. Example: 5 agents = <strong>$6,415</strong>/year.</p>
       <p class="muted">Proration: $129/mo + $112/agent/mo, and $112 ÷ days in month × days active (halfway = $56, three-quarters = $84, then $0).</p>
-      <p><strong>Try it first: $49 for a 3-day test run</strong>, then $129/month base + $112/agent/month unless you cancel.</p>
+      <p><strong>Try it first: $49 + half-price agents ($56/agent) for a 3-day test run</strong>, then $129/month base + $112/agent/month unless you cancel.</p>
       <button class="cta" onclick="showPage('billing')">See Seats &amp; Billing</button>
     </div>
     <div class="card">
@@ -174,9 +174,9 @@
       <p class="price">Total: <span id="bill-total">—</span></p>
       <p class="muted">Created active logins are the billing record. Deactivate a seat and it stops counting, with prorated math: $112 ÷ days in month × days active.</p>
       <button class="cta" onclick="calcBilling()">Calculate</button>
-      <button class="cta" onclick="checkoutSub(true)">Start 3-day test run — $49</button>
+      <button class="cta" onclick="checkoutSub(true)">Start 3-day test run — $49 + $56/agent</button>
       <button class="secondary" onclick="checkoutSub()">Start checkout</button>
-      <p class="muted">3-day test run: $49 today covers setup and calling costs. After 3 days it converts to $129/month base + $112/agent/month unless you cancel before the trial ends.</p>
+      <p class="muted">3-day test run: $49 + $56/agent today covers setup and calling costs. After 3 days it converts to $129/month base + $112/agent/month unless you cancel before the trial ends.</p>
       <p id="bill-msg" class="muted"></p>
     </div>
     <div class="card"><h3>Proration examples</h3>

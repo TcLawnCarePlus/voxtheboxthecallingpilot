@@ -155,7 +155,7 @@ async function createSubscriptionCheckout({ customer, billingPeriod, agentCount,
     mode: "subscription",
     customer_email: customer.email,
     line_items: [
-      ...(trialRun ? [{ price_data: { currency: "usd", product_data: { name: "VoxTheCallingPilot 3-day test run" }, unit_amount: 4900 }, quantity: 1 }] : []),
+      ...(trialRun ? [{ price_data: { currency: "usd", product_data: { name: "VoxTheCallingPilot 3-day test run" }, unit_amount: 4900 + 5600 * Number(agentCount) }, quantity: 1 }] : []),
       { price_data: { currency: "usd", product_data: { name: "VoxTheCallingPilot platform subscription" }, recurring: { interval }, unit_amount: price.base * 100 }, quantity: 1 },
       { price_data: { currency: "usd", product_data: { name: "VoxTheCallingPilot agent seat" }, recurring: { interval }, unit_amount: price.perAgent * 100 }, quantity: agentCount },
     ],
@@ -164,7 +164,7 @@ async function createSubscriptionCheckout({ customer, billingPeriod, agentCount,
     cancel_url: baseUrl + "/billing/cancel",
     metadata: { kind: "subscription", customerId: customer.id, billingPeriod, agentCount: String(agentCount), trialRun: trialRun ? "49_3day" : "none" },
   });
-  const order = await createOrder({ customerId: customer.id, kind: "subscription", details: { billingPeriod, agentCount, amountCents: totalCents, trialRun: Boolean(trialRun), trialAmountCents: trialRun ? 4900 : 0 } });
+  const order = await createOrder({ customerId: customer.id, kind: "subscription", details: { billingPeriod, agentCount, amountCents: totalCents, trialRun: Boolean(trialRun), trialAmountCents: trialRun ? 4900 + 5600 * Number(agentCount) : 0 } });
   return { order, checkoutUrl: session.url, sessionId: session.id };
 }
 
