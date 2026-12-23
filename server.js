@@ -400,6 +400,12 @@ app.get("/api/agents", requireCustomer, async (req, res) => {
 
 app.post("/api/agents", requireCustomer, async (req, res) => {
   const rows = Array.isArray(req.body.agents) ? req.body.agents : [req.body];
+  const paidAgents = Number(req.user.agentCount || 0);
+  if (paidAgents > 0) {
+    const existing = await db.listAgents(req.user.id);
+    const active = existing.filter(a => a.status === "active").length;
+    if (active + rows.length > paidAgents) return res.status(402).json({ error: "You paid for " + paidAgents + " agent(s). Pay for more seats in Seats & Billing to add more agents." });
+  }
   const created = [];
   for (const row of rows) {
     if (!row || !row.name || !row.email) return res.status(400).json({ error: "Each agent needs a name and an email." });
