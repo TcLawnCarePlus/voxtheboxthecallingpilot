@@ -172,7 +172,7 @@ async function addAgent() {
 async function loadAgents() {
   try {
     const agents = await api("/api/agents");
-    document.getElementById("agents-list").innerHTML = agents.length ? agents.map((a) =>
+    const active=rows.filter(a=>a.status==="active").length; const no=document.getElementById("next-owed"); if(no) no.textContent="$"+(129+active*112)+"/month next payment ("+active+" active agents x $112 + $129 base)"; document.getElementById("agents-list").innerHTML = agents.length ? agents.map((a) =>
       "<p>" + a.name + " (" + a.email + ") — " + a.status +
       " <button class='secondary' onclick=\"agentAction('" + a.id + "','deactivate')\">Deactivate</button>" +
       " <button class='secondary' onclick=\"agentAction('" + a.id + "','reactivate')\">Reactivate</button>" +

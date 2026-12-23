@@ -198,13 +198,14 @@
   <!-- AGENTS -->
   <section class="page" id="page-agents">
     <h2>Agents</h2>
-    <p>Owner creates agent logins at purchase — one by one or in bulk. Work time is tracking/reporting only, never hourly billing.</p>
+    <p>Supervisor creates agent logins after purchase — one by one or in bulk. Work time is tracking/reporting only, never hourly billing.</p>
     <div class="card"><h3>Add agents</h3>
       <label>Name <input id="agent-name" placeholder="Agent name"></label>
       <label>Email <input id="agent-email" placeholder="Agent email"></label>
       <button class="cta" onclick="addAgent()">Add agent</button>
       <p id="agent-msg" class="muted"></p>
     </div>
+    <div class="card"><h3>Next payment owed</h3><p id="next-owed">$129 base + $112 per active agent</p></div>
     <div class="card"><h3>Your agents</h3><button class="secondary" onclick="loadAgents()">Refresh</button><div id="agents-list"></div></div>
     <div class="notice"><strong>Policy:</strong> $129/mo + $112/agent/mo. Deactivate keeps the agent listed as Inactive with a prorated breakdown ($112 ÷ days in month × days active); reactivate restores the seat; remove drops the seat.</div>
   </section>
