@@ -267,7 +267,7 @@ async function showCallPopup() {
     document.getElementById("popup-caller").textContent = res.caller.name + " — " + res.caller.reason;
     document.getElementById("popup-notes").textContent = res.caller.notes;
   } catch { /* demo popup still shows */ }
-  loadScripts(); document.getElementById("call-popup").style.display = "block";
+  document.getElementById("call-popup").style.display = "block";
 }
 function answerCall() {
   seconds = 0;
@@ -323,12 +323,3 @@ async function ownerCustomers() {
 }
 
 function hideVoxVideo(){ const c=document.getElementById("vox-video-card"); const v=document.getElementById("vox-video"); if(v){v.pause();v.removeAttribute("src");v.load();} if(c)c.style.display="none"; }
-
-async function loadScripts(){ try{ const r=await api("/api/scripts"); document.getElementById("script-text").value=r.script||""; document.getElementById("rebuttal-text").value=r.rebuttals||""; const ps=document.getElementById("popup-script"); if(ps) ps.textContent=(r.script||"")+(r.rebuttals?"\n\nRebuttals:\n"+r.rebuttals:""); }catch(e){} }
-async function saveScripts(){ try{ await api("/api/scripts",{method:"POST",body:JSON.stringify({script:document.getElementById("script-text").value,rebuttals:document.getElementById("rebuttal-text").value})}); document.getElementById("script-msg").textContent="Saved. Script shows when calls pop up."; loadScripts(); }catch(e){ document.getElementById("script-msg").textContent=e.message; } }
-async function aiWriteScript(){ try{ const r=await api("/api/ai/reply",{method:"POST",body:JSON.stringify({message:"Load this script verbatim, do not change a word: "+document.getElementById("script-text").value})}); document.getElementById("script-text").value=r.reply; }catch(e){ document.getElementById("script-msg").textContent=e.message; } }
-async function loadRecordings(){ try{ const r=await api("/api/calls"); document.getElementById("recordings-list").innerHTML=r.calls.length?r.calls.map(c=>"<p>"+esc(c.direction)+" — "+esc(c.caller||"")+" — "+esc(c.status)+" — "+c.durationSeconds+"s — "+esc(c.outcome||"")+"</p>").join(""):"<p class='muted'>No recorded calls yet.</p>"; }catch(e){ document.getElementById("recordings-list").textContent=e.message; } }
-async function runQuality(){ try{ const r=await api("/api/quality",{method:"POST",body:JSON.stringify({transcript:document.getElementById("quality-text").value})}); document.getElementById("quality-msg").textContent=r.reply; }catch(e){ document.getElementById("quality-msg").textContent=e.message; } }
-loadScripts();
-
-function toggleScriptTab(){ const t=document.getElementById("script-tab"); loadScripts(); t.style.display=t.style.display==="none"?"block":"none"; }
