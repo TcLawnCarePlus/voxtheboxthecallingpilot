@@ -233,6 +233,7 @@ async function requireCustomer(req, res, next) {
   if (!userId) return res.status(401).json({ error: "Please log in." });
   const user = await db.getUserById(userId);
   if (!user) return res.status(401).json({ error: "Please log in." });
+  if (await db.getSetting(user.id, "kill_switch", false)) return res.status(403).json({ error: "Account suspended — payment required. Contact support." });
   req.user = user;
   next();
 }
@@ -702,3 +703,11 @@ async function main() {
 if (require.main === module) main();
 
 module.exports = { app, hashPassword, verifyPassword };
+
+app.post("/api/owner/kill-switch", requireOwner, async (req, res) => {
+  const { email, on } = req.body || {};
+  const user = await db.findUserByEmail(email);
+  if (!user) return res.status(404).json({ error: "Customer not found." });
+  await db.setSetting(user.id, "kill_switch", !!on);
+  res.json({ ok: true, email, killSwitch: !!on });
+});
