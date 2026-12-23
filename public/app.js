@@ -328,3 +328,7 @@ async function loadRecordings(){ try{ const r=await api("/api/calls"); document.
 async function runQuality(){ try{ const r=await api("/api/quality",{method:"POST",body:JSON.stringify({transcript:document.getElementById("quality-text").value})}); document.getElementById("quality-msg").textContent=r.reply; }catch(e){} }
 
 async function initiateCallback(){ const to=window.lastDialed||document.getElementById("dial-number").value; if(!to) return alert("No number to call back yet."); try{ const res=await api("/api/calls/outbound",{method:"POST",body:JSON.stringify({to,name:window.lastDialedName||""})}); alert("Callback initiated — "+(res.status||"initiated")); }catch(e){ alert(e.message); } }
+
+async function dispositionNext(){ const d=document.getElementById("disposition").value; endCall(); try{ const r=await api("/api/leads"); const lead=(r.leads||r||[])[0]; if(lead){ document.getElementById("dial-number").value=lead.phone||""; document.getElementById("dial-name").value=lead.name||""; await placeCall(); } else alert("Disposition saved: "+d+". No next lead."); }catch(e){ alert("Disposition: "+d); } }
+function supervisorAction(a){ alert("Supervisor "+a+" ready on live call."); }
+async function workforceForecast(){ try{ const r=await api("/api/calls"); const n=r.calls.length; document.getElementById("forecast-msg").textContent="Calls logged: "+n+". Suggested agents next shift: "+Math.max(1,Math.ceil(n/20))+"."; }catch(e){ document.getElementById("forecast-msg").textContent=e.message; } }

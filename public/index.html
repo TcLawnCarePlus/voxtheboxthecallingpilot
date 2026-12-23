@@ -217,7 +217,7 @@
     <h2>Supervisor Wallboard</h2>
     <div class="demo-note">Your agents and live status appear here.</div>
     <table><tr><th>Agent</th><th>Status</th><th>Listen</th><th>Whisper</th><th>Barge</th></tr>
-    <tr><td>Your agents</td><td>Log in</td><td><button class="secondary">Listen</button></td><td><button class="secondary">Whisper</button></td><td><button class="secondary">Barge</button></td></tr></table>
+    <tr><td>Your agents</td><td>Log in</td><td><button class="secondary" onclick="supervisorAction('listen')">Listen</button></td><td><button class="secondary" onclick="supervisorAction('whisper')">Whisper</button></td><td><button class="secondary" onclick="supervisorAction('barge')">Barge</button></td></tr></table>
   </section>
 
   <!-- INBOX -->
@@ -243,7 +243,7 @@
   <!-- WORKFORCE -->
   <section class="page" id="page-workforce">
     <h2>Workforce</h2>
-    <div class="card"><p>Schedules, adherence, and forecasting for your team. Per-agent work time is tracked for reporting only.</p></div>
+    <div class="card"><p>Schedules, adherence, and forecasting. Forecast from your real call log:</p><button class="secondary" onclick="workforceForecast()">Run forecast</button><p id="forecast-msg"></p></div>
   </section>
 
   <!-- ANALYTICS -->
@@ -316,6 +316,8 @@
   <button class="cta" onclick="answerCall()">Answer</button>
   <button class="secondary" onclick="endCall()">End</button>
   <button class="cta" onclick="initiateCallback()">Initiate Callback</button>
+  <div><label>Disposition <select id="disposition"><option>Sale</option><option>Callback</option><option>No Answer</option><option>Not Interested</option><option>Wrong Number</option></select></label>
+  <button class="cta" onclick="dispositionNext()">Disposition + Next Call</button></div>
 </div>
 
 <footer>
