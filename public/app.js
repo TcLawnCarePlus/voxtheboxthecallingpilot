@@ -83,7 +83,7 @@ function calcBilling() {
   const agents = Number(document.getElementById("bill-agents").value) || 0;
   const base = period === "yearly" ? 1290 : 129;
   const per = period === "yearly" ? 1025 : 112;
-  document.getElementById("bill-total").textContent = money(base + per * agents) + (period === "yearly" ? "/year" : "/month");
+  document.getElementById("bill-sub").textContent=money(base);document.getElementById("bill-agentcost").textContent=agents+" × "+money(per)+" = "+money(per*agents);document.getElementById("bill-total").textContent = money(base + per * agents) + (period === "yearly" ? "/year" : "/month");let tr=49+56*agents;document.getElementById("bill-trial").textContent=money(tr);document.getElementById("bill-remain").textContent=money((129+112*agents)-tr);
 }
 calcBilling();
 document.getElementById("bill-period").addEventListener("change", calcBilling);
