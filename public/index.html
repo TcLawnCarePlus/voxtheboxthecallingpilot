@@ -169,6 +169,7 @@
         <select id="bill-period"><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select>
       </label>
       <label>Agents <input id="bill-agents" type="number" min="1" max="500" value="5"></label>
+      <label><input type="checkbox" id="autopay" checked> Autopay — charge my card automatically each month</label>
       <p class="price">Total: <span id="bill-total">—</span></p>
       <p class="muted">Created active logins are the billing record. Deactivate a seat and it stops counting, with prorated math: $112 ÷ days in month × days active.</p>
       <button class="cta" onclick="calcBilling()">Calculate</button>
