@@ -554,6 +554,14 @@ app.post("/api/ai/reply", requireCustomer, async (req, res) => {
   }
 });
 
+// --- scripts, rebuttals, AI quality ---
+app.get("/api/scripts", requireCustomer, async (req,res)=>{ res.json(await db.getSetting(req.user.id,"scripts",{script:"Hello, this is [business]. How can I help today?",rebuttals:""})); });
+app.post("/api/scripts", requireCustomer, async (req,res)=>{ const v={script:String((req.body||{}).script||"").slice(0,8000),rebuttals:String((req.body||{}).rebuttals||"").slice(0,8000)}; await db.setSetting(req.user.id,"scripts",v); res.json(v); });
+app.post("/api/quality", requireCustomer, async (req,res)=>{
+  const b=req.body||{}; const saved=await db.getSetting(req.user.id,"scripts",{});
+  const prompt="Score this call for quality 1-10 and give coaching notes. Script: "+(saved.script||"")+" Rebuttals: "+(saved.rebuttals||"")+" Call notes/transcript: "+String(b.transcript||b.notes||"").slice(0,4000);
+  res.json(await ai.generateReply({message:prompt,context:"Quality scoring, coaching only"}));
+});
 // --- owner console --------------------------------------------------------
 function requireOwner(req, res, next) {
   if (!ownerEnabled) return res.status(503).json({ error: "Owner access is not enabled on this server (OWNER_EMAIL / OWNER_PASSWORD are not set)." });

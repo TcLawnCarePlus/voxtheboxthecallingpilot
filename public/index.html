@@ -252,7 +252,10 @@
   <!-- SCRIPTS -->
   <section class="page" id="page-scripts">
     <h2>Scripts</h2>
-    <div class="card"><p>Opening script: "Hello, this is [business]. How can I help today?" Agents follow branching scripts on screen.</p></div>
+    <div class="card"><label>Call script <textarea id="script-text" rows="6"></textarea></label>
+    <label>Rebuttals <textarea id="rebuttal-text" rows="6" placeholder="Objection -> answer, one per line"></textarea></label>
+    <button class="cta" onclick="saveScripts()">Save script + rebuttals</button>
+    <button class="secondary" onclick="aiWriteScript()">AI help write script</button><p id="script-msg" class="muted"></p></div>
   </section>
 
   <!-- INTERACTIONS -->
@@ -264,7 +267,10 @@
   <!-- RECORDINGS -->
   <section class="page" id="page-recordings">
     <h2>Recordings &amp; Quality</h2>
-    <div class="card"><p>Call recordings with quality scores. Scoring is coaching-only, never a billing input.</p></div>
+    <div class="card"><p>Recorded calls and call log for quality review. Scoring is coaching-only, never a billing input.</p>
+    <button class="secondary" onclick="loadRecordings()">Refresh recordings / call log</button><div id="recordings-list"></div>
+    <label>Call notes / transcript <textarea id="quality-text" rows="4"></textarea></label>
+    <button class="cta" onclick="runQuality()">AI quality score</button><p id="quality-msg"></p></div>
   </section>
 
   <!-- CAMPAIGNS -->
@@ -310,7 +316,7 @@
 <div id="call-popup">
   <h3>Incoming call</h3>
   <p id="popup-caller">Caller</p>
-  <p class="muted" id="popup-notes"></p>
+  <p class="muted" id="popup-notes"></p><div id="popup-script" class="card"></div>
   <p class="timer" id="popup-timer">00:00</p>
   <button class="cta" onclick="answerCall()">Answer</button>
   <button class="secondary" onclick="endCall()">End</button>
