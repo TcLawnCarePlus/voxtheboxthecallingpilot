@@ -89,11 +89,11 @@ calcBilling();
 document.getElementById("bill-period").addEventListener("change", calcBilling);
 document.getElementById("bill-agents").addEventListener("input", calcBilling);
 
-async function checkoutSub() {
+async function checkoutSub(trialRun) {
   try {
     const period = document.getElementById("bill-period").value;
     const agentCount = Number(document.getElementById("bill-agents").value) || 1;
-    const res = await api("/api/billing/checkout/subscription", { method: "POST", body: JSON.stringify({ billingPeriod: period, agentCount }) });
+    const res = await api("/api/billing/checkout/subscription", { method: "POST", body: JSON.stringify({ billingPeriod: period, agentCount, trialRun: Boolean(trialRun) }) });
     const msg = document.getElementById("bill-msg");
     msg.textContent = "Checkout created. Total " + money(res.totalDollars) + ". ";
     if (res.checkoutUrl) {

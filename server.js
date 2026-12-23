@@ -348,10 +348,10 @@ app.get("/api/billing/proration", (req, res) => {
 
 app.post("/api/billing/checkout/subscription", requireCustomer, async (req, res) => {
   try {
-    const { billingPeriod, agentCount } = req.body || {};
+    const { billingPeriod, agentCount, trialRun } = req.body || {};
     const total = billing.subscriptionTotal(billingPeriod, Number(agentCount));
     const { order, checkoutUrl, sessionId } = await billing.createSubscriptionCheckout({
-      customer: req.user, billingPeriod, agentCount: Number(agentCount),
+      customer: req.user, billingPeriod, agentCount: Number(agentCount), trialRun: Boolean(trialRun),
       baseUrl: PUBLIC_BASE_URL || ("http://localhost:" + PORT),
       createOrder: db.createOrder,
     });
