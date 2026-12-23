@@ -134,7 +134,15 @@ function parseCallEvent(payload) {
   };
 }
 
-module.exports = {
+async function answerInbound(callControlId, fetchImpl) {
+  const cfg = carrierConfig(); if (!cfg.apiKey || !callControlId) return { ok:false };
+  const doFetch = fetchImpl || fetch;
+  const headers = { Authorization: "Bearer " + cfg.apiKey, "Content-Type": "application/json" };
+  await doFetch("https://api.telnyx.com/v2/calls/" + callControlId + "/actions/answer", { method:"POST", headers, body:"{}" });
+  await doFetch("https://api.telnyx.com/v2/calls/" + callControlId + "/actions/speak", { method:"POST", headers, body: JSON.stringify({ payload:"Thank you for calling. An agent will be with you shortly.", voice:"female", language:"en-US" }) });
+  return { ok:true };
+}
+module.exports = { answerInbound,
   carrierConfig, carrierConfigured, carrierStatus,
   createOutboundCall, getCallStatus, verifyTelnyxWebhook, parseCallEvent,
 };

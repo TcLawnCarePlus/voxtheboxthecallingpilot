@@ -178,6 +178,7 @@ app.post("/webhooks/telnyx", express.raw({ type: "application/json" }), async (r
     let payload = {};
     try { payload = JSON.parse(req.body.toString("utf8") || "{}"); } catch { return res.status(400).json({ error: "Invalid JSON." }); }
     const event = carrier.parseCallEvent(payload);
+    if (event.direction === "incoming" && /initiated/i.test(event.eventType || "")) await carrier.answerInbound(event.callControlId);
     let autoBuild = null;
     if (event.customerId) await db.logCall(event.customerId, { id: event.callId, direction: event.direction === "incoming" ? "inbound" : "outbound", from: event.from, to: event.to, status: event.ended ? "completed" : (event.eventType || "in_progress"), durationSeconds: event.durationSeconds || 0, outcome: event.hangupCause || null });
     if (event.ended && event.customerId) {
