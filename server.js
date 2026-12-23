@@ -179,6 +179,7 @@ app.post("/webhooks/telnyx", express.raw({ type: "application/json" }), async (r
     try { payload = JSON.parse(req.body.toString("utf8") || "{}"); } catch { return res.status(400).json({ error: "Invalid JSON." }); }
     const event = carrier.parseCallEvent(payload);
     let autoBuild = null;
+    if (event.customerId) await db.logCall(event.customerId, { id: event.callId, direction: event.direction === "incoming" ? "inbound" : "outbound", from: event.from, to: event.to, status: event.ended ? "completed" : (event.eventType || "in_progress"), durationSeconds: event.durationSeconds || 0, outcome: event.hangupCause || null });
     if (event.ended && event.customerId) {
       autoBuild = await leadpages.autoBuildLeadPage(db, {
         customerId: event.customerId, callId: event.callId,
@@ -483,8 +484,8 @@ app.post("/api/leads/import", requireCustomer, async (req, res) => {
 });
 
 // --- calls (real carrier calls) ---
-app.get("/api/calls", requireCustomer, (req, res) => {
-  res.json({ demo: false, carrier: carrierStatus(), calls: [] });
+app.get("/api/calls", requireCustomer, async (req, res) => {
+  res.json({ demo: false, carrier: carrierStatus(), calls: await db.listCalls(req.user.id) });
 });
 
 app.post("/api/calls/incoming-demo", requireCustomer, (req, res) => {
@@ -506,6 +507,7 @@ app.post("/api/calls/outbound", requireCustomer, async (req, res) => {
       to, customerId: req.user.id, callId,
       webhookUrl: PUBLIC_BASE_URL ? PUBLIC_BASE_URL + "/webhooks/telnyx" : undefined,
     });
+    await db.logCall(req.user.id, { id: callId, direction: "outbound", to, name, notes, status: result.status || "initiated", carrierCallId: result.callControlId || result.id || null });
     res.status(201).json({ ...result, callId, name: name || null, notes: notes || null, demo: false });
   } catch (err) {
     res.status(err.statusCode || 400).json({ error: err.message, code: err.code || null, demoOnly: !carrier.carrierConfigured() });

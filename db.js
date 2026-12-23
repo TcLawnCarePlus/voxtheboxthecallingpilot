@@ -50,6 +50,11 @@ const TABLES_SQL = {
     duration_seconds INTEGER NOT NULL DEFAULT 0,
     source TEXT NOT NULL DEFAULT 'call_auto_build', created_at TEXT NOT NULL,
     UNIQUE (customer_id, call_id))`,
+  calls: `CREATE TABLE IF NOT EXISTS calls (
+    id TEXT PRIMARY KEY, customer_id TEXT NOT NULL, direction TEXT NOT NULL,
+    from_number TEXT, to_number TEXT, name TEXT, status TEXT NOT NULL DEFAULT 'initiated',
+    duration_seconds INTEGER NOT NULL DEFAULT 0, outcome TEXT, notes TEXT,
+    carrier_call_id TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`,
   contacts: `CREATE TABLE IF NOT EXISTS contacts (
     id TEXT PRIMARY KEY, name TEXT, business TEXT, email TEXT NOT NULL,
     phone TEXT, message TEXT, created_at TEXT NOT NULL)`,
@@ -461,12 +466,23 @@ async function countUsersSince(iso) {
   return Number(row ? row.n : 0);
 }
 
+async function logCall(customerId, c) {
+  const now = new Date().toISOString(); const id = c.id || newId("call");
+  const vals=[id,customerId,c.direction||"outbound",c.from||null,c.to||null,c.name||null,c.status||"initiated",c.durationSeconds||0,c.outcome||null,c.notes||null,c.carrierCallId||null,now,now];
+  if(usePostgres) await pgQuery("INSERT INTO calls (id,customer_id,direction,from_number,to_number,name,status,duration_seconds,outcome,notes,carrier_call_id,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT (id) DO UPDATE SET status=EXCLUDED.status,duration_seconds=EXCLUDED.duration_seconds,outcome=EXCLUDED.outcome,updated_at=EXCLUDED.updated_at",vals);
+  else sqlRun("INSERT INTO calls (id,customer_id,direction,from_number,to_number,name,status,duration_seconds,outcome,notes,carrier_call_id,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET status=excluded.status,duration_seconds=excluded.duration_seconds,outcome=excluded.outcome,updated_at=excluded.updated_at",vals);
+  return {id,customerId,...c,createdAt:now};
+}
+async function listCalls(customerId){
+  const rows=usePostgres?(await pgQuery("SELECT * FROM calls WHERE customer_id=$1 ORDER BY created_at DESC LIMIT 500",[customerId])).rows:sqlRows("SELECT * FROM calls WHERE customer_id=? ORDER BY created_at DESC LIMIT 500",[customerId]);
+  return rows.map(r=>({id:r.id,direction:r.direction,from:r.from_number,to:r.to_number,caller:r.name||r.to_number||r.from_number,name:r.name,status:r.status,durationSeconds:r.duration_seconds,outcome:r.outcome,notes:r.notes,createdAt:r.created_at}));
+}
 module.exports = {
   init, dbKind, newId,
   createUser, findUserByEmail, getUserById, listUsers, updateUserSubscription,
   listAgents, createAgent, getAgent, updateAgent, deleteAgent,
   createOrder, findOrderBySessionId, findOrderById, ordersForCustomer, allOrders, updateOrder,
-  listLeads, addLead, createLeadPageIdempotent, listLeadPages, findLeadPageByCall,
+  listLeads, addLead, logCall, listCalls, createLeadPageIdempotent, listLeadPages, findLeadPageByCall,
   getSetting, setSetting,
   recordVisit, visitsSince, createContact, countContactsSince, countUsersSince,
 };
