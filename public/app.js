@@ -130,7 +130,7 @@ async function signup() {
       businessName: document.getElementById("su-business").value,
       email: document.getElementById("su-email").value,
       password: document.getElementById("su-password").value }) });
-    document.getElementById("auth-msg").textContent = "Welcome, " + res.businessName + ". You are logged in.";
+    document.getElementById("auth-msg").textContent = "Welcome, " + res.businessName + ". You are logged in."; hideVoxVideo();
   } catch (e) { document.getElementById("auth-msg").textContent = e.message; }
 }
 async function login() {
@@ -138,7 +138,7 @@ async function login() {
     const res = await api("/api/auth/login", { method: "POST", body: JSON.stringify({
       email: document.getElementById("su-email").value,
       password: document.getElementById("su-password").value }) });
-    document.getElementById("auth-msg").textContent = "Welcome back, " + res.businessName + ".";
+    document.getElementById("auth-msg").textContent = "Welcome back, " + res.businessName + "."; hideVoxVideo();
   } catch (e) { document.getElementById("auth-msg").textContent = e.message; }
 }
 async function logout() {
@@ -321,3 +321,5 @@ async function ownerCustomers() {
       : "<p class='muted'>No customers yet.</p>";
   } catch (e) { document.getElementById("owner-customers").textContent = e.message; }
 }
+
+function hideVoxVideo(){ const c=document.getElementById("vox-video-card"); const v=document.getElementById("vox-video"); if(v){v.pause();v.removeAttribute("src");v.load();} if(c)c.style.display="none"; }
