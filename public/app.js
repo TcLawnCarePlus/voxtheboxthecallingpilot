@@ -323,3 +323,6 @@ async function ownerCustomers() {
 }
 
 function hideVoxVideo(){ const c=document.getElementById("vox-video-card"); const v=document.getElementById("vox-video"); if(v){v.pause();v.removeAttribute("src");v.load();} if(c)c.style.display="none"; }
+
+async function loadRecordings(){ try{ const r=await api("/api/calls"); document.getElementById("recordings-list").innerHTML=r.calls.length?r.calls.map(c=>"<p>"+esc(c.direction)+" — "+esc(c.caller||"")+" — "+esc(c.status)+" — "+c.durationSeconds+"s</p>").join(""):"<p class='muted'>No recorded calls yet.</p>"; }catch(e){} }
+async function runQuality(){ try{ const r=await api("/api/quality",{method:"POST",body:JSON.stringify({transcript:document.getElementById("quality-text").value})}); document.getElementById("quality-msg").textContent=r.reply; }catch(e){} }

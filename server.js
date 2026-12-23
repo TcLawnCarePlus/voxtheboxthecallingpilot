@@ -554,6 +554,7 @@ app.post("/api/ai/reply", requireCustomer, async (req, res) => {
   }
 });
 
+app.post("/api/quality", requireCustomer, async (req,res)=>{ const b=req.body||{}; res.json(await ai.generateReply({message:"Score this call for quality 1-10 and give coaching notes: "+String(b.transcript||b.notes||"").slice(0,4000),context:"Quality scoring, coaching only"})); });
 // --- owner console --------------------------------------------------------
 function requireOwner(req, res, next) {
   if (!ownerEnabled) return res.status(503).json({ error: "Owner access is not enabled on this server (OWNER_EMAIL / OWNER_PASSWORD are not set)." });
