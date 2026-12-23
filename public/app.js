@@ -340,3 +340,5 @@ function uploadAiScript(){ const f=document.getElementById("ai-upload").files[0]
 async function killSwitch(on){ try{ const r=await api("/api/owner/kill-switch",{method:"POST",body:JSON.stringify({email:document.getElementById("kill-email").value,on})}); document.getElementById("kill-msg").textContent=on?"Kill switch set — 1 week grace, then blocked till payment.":"Restored."; }catch(e){ document.getElementById("kill-msg").textContent=e.message; } }
 
 function ownerForgot(){ document.getElementById("owner-msg").textContent="Owner password reset: Reverhost > Vox > Environment > OWNER_PASSWORD > set new password > Save > Redeploy. Og runs you step-for-step."; }
+
+function callControl(x){alert(x+" ready on live call");}

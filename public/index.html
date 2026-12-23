@@ -314,7 +314,7 @@
   </section>
 </main>
 
-<div id="call-popup"><p id="ai-passed" style="display:none;color:#E10600;font-weight:bold">AI PASSED CALL</p>
+<div id="call-popup" onclick="if(event.target===this)this.style.display='none'"><p id="ai-passed" style="display:none;color:#E10600;font-weight:bold">AI PASSED CALL</p>
   <h3>Incoming call</h3>
   <p id="popup-caller">Caller</p>
   <p class="muted" id="popup-notes"></p>
@@ -322,7 +322,9 @@
   <button class="cta" onclick="answerCall()">Answer</button>
   <button class="secondary" onclick="endCall()">End</button>
   <button class="cta" onclick="initiateCallback()">Initiate Callback</button>
-  <div><label>Disposition <select id="disposition"><option>Sale</option><option>Callback</option><option>No Answer</option><option>Not Interested</option><option>Wrong Number</option></select></label>
+  <div><label>Agent state <select id="agent-state"><option>Ready</option><option>Not Ready</option><option>After Call Work</option><option>Break</option><option>Lunch</option><option>Training</option></select></label>
+  <button class="secondary" onclick="callControl('Hold')">Hold</button><button class="secondary" onclick="callControl('Mute')">Mute</button><button class="secondary" onclick="callControl('Transfer')">Transfer</button><button class="secondary" onclick="callControl('Conference')">Conference</button>
+  <label>Disposition <select id="disposition"><option>Sale</option><option>Scheduled Callback</option><option>Callback</option><option>No Answer</option><option>Busy</option><option>Answering Machine</option><option>Left Message</option><option>Not Interested</option><option>Wrong Number</option><option>Fax</option><option>Add to DNC List</option><option>Do Not Call</option><option>Agent to Redial</option><option>Disconnected</option><option>Language Barrier</option><option>Already Customer</option><option>Appointment Set</option><option>Transferred</option><option>System</option><option>No Disposition</option></select></label>
   <button class="cta" onclick="dispositionNext()">Disposition + Next Call</button></div>
 </div>
 
