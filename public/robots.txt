@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://voxtheboxthecallingpilot.com/sitemap.xml
