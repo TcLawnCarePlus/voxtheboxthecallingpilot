@@ -314,9 +314,11 @@
 </main>
 
 <div id="call-popup">
+  <button class="secondary" onclick="toggleScriptTab()">Script</button>
+  <div id="script-tab" style="display:none"><div id="popup-script" class="card" style="white-space:pre-wrap"></div></div>
   <h3>Incoming call</h3>
   <p id="popup-caller">Caller</p>
-  <p class="muted" id="popup-notes"></p><div id="popup-script" class="card"></div>
+  <p class="muted" id="popup-notes"></p>
   <p class="timer" id="popup-timer">00:00</p>
   <button class="cta" onclick="answerCall()">Answer</button>
   <button class="secondary" onclick="endCall()">End</button>
