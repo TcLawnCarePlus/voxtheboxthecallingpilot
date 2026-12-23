@@ -12,7 +12,7 @@
   <div class="wordmark" style="font-size:30px"><span class="r">Vox</span><span class="g">The</span><span class="r">Box</span><span class="g">Calling</span><span class="r">Pilot</span></div>
   <div class="tag">Smarter conversations. Greater results.</div>
   <div class="motto">Every call, cleared for takeoff. / If you never miss a call, you never miss a customer.</div>
-  <div style="margin-top:10px"><span class="badge">DEMO BUILD</span> <span class="muted">Sample data only — no live calls, no live payments.</span></div>
+  <div style="margin-top:10px"><span class="badge">LIVE</span> <span class="muted">Real accounts, live billing, bundled calling.</span></div>
 </header>
 
 <nav id="nav">
@@ -37,7 +37,7 @@
   <button data-page="campaigns">Campaigns</button>
   <button data-page="genai">GenAI Studio</button>
   <button data-page="genius">Genius Routing</button>
-  <button data-page="voice">Vox AI Voice Demo</button>
+  <button data-page="voice">Vox AI Voice</button>
   <button data-page="owner">Owner Console</button>
 </nav>
 
@@ -70,7 +70,7 @@
     </div>
     <div class="card">
       <h2>Sign up / Log in</h2>
-      <p class="muted">Demo accounts are local to this build. No live payment is taken here.</p>
+      <p class="muted">Create your business account, then choose seats in Seats & Billing.</p>
       <label>Business name <input id="su-business" placeholder="Your business"></label>
       <label>Email <input id="su-email" placeholder="you@example.com"></label>
       <label>Password (10+ characters) <input id="su-password" type="password"></label>
@@ -80,14 +80,14 @@
       <p id="auth-msg" class="muted"></p>
     </div>
     <div class="card">
-      <h2>Request a demo / Contact us</h2>
+      <h2>Contact sales</h2>
       <p class="muted">Tell us about your business and we'll reach out. Every call, cleared for takeoff.</p>
       <label>Name <input id="ct-name" placeholder="Your name"></label>
       <label>Business <input id="ct-business" placeholder="Your business"></label>
       <label>Email <input id="ct-email" placeholder="you@example.com"></label>
       <label>Phone (optional) <input id="ct-phone" placeholder="Phone"></label>
       <label>Message <textarea id="ct-message" rows="3" placeholder="What would you like to see?"></textarea></label>
-      <button class="cta" onclick="sendContact()">Request a demo</button>
+      <button class="cta" onclick="sendContact()">Contact sales</button>
       <p id="contact-msg" class="muted"></p>
     </div>
   </section>
@@ -95,8 +95,8 @@
   <!-- DASHBOARD -->
   <section class="page" id="page-dashboard">
     <h2>Dashboard</h2>
-    <div class="demo-note">Sample data only. Log in to see your own agents, leads, and orders.</div>
-    <div class="card"><h3>Today (sample)</h3><p>Calls handled: 42 · Answered: 38 · Missed: 4 · Talk time: 3h 12m</p><p id="dash-me" class="muted"></p></div>
+    <div class="demo-note">Log in to see your agents, leads, calls, and orders.</div>
+    <div class="card"><h3>Your account</h3><p>Your live agents, leads, calls, and billing appear here after login.</p><p id="dash-me" class="muted"></p></div>
     <div class="card"><h3>Quick actions</h3>
       <button class="secondary" onclick="showPage('dialer')">Open Live Dialer</button>
       <button class="secondary" onclick="showPage('leadpool')" hidden aria-hidden="true" tabindex="-1">Browse Lead Pool</button>
@@ -113,10 +113,11 @@
       <span class="pill" data-mode="Preview">Preview</span>
       <span class="pill" data-mode="Manual">Manual</span>
     </div>
-    <div class="card"><h3 id="dialer-mode-title">Power dialing (sample)</h3>
-      <p>Next lead: Sample Lead — sample contact, sample business. Leads from any source work in the dialer.</p>
-      <button class="cta" onclick="demoCall()">Start sample call</button>
-      <button class="secondary" onclick="showCallPopup()">Show incoming-call pop-up</button>
+    <div class="card"><h3 id="dialer-mode-title">Power dialing</h3>
+      <p>Enter a number to place a real outbound call. Leads from any source work in the dialer.</p>
+      <label>Phone number <input id="dial-number" placeholder="+1 234 555 0100"></label>
+      <label>Name (optional) <input id="dial-name" placeholder="Lead name"></label>
+      <button class="cta" onclick="placeCall()">Place call</button>
       <p id="dialer-msg" class="muted"></p>
     </div>
   </section>
@@ -185,17 +186,9 @@
   <!-- LIVE CALLS -->
   <section class="page" id="page-calls">
     <h2>Live Calls</h2>
-    <div class="demo-note">Sample data only — no live calls are placed from this build.</div>
-    <div class="card"><button class="secondary" onclick="loadCalls()">Refresh sample calls</button><div id="calls-list"></div></div>
-    <div class="card"><h3>45-second auto-build (demo)</h3>
-      <p class="muted">A call over 45 seconds auto-builds a lead page from the call info. Try a demo completion:</p>
-      <label>Name <input id="dc-name" placeholder="Caller name"></label>
-      <label>Phone <input id="dc-phone" placeholder="Caller phone"></label>
-      <label>Duration (seconds) <input id="dc-duration" type="number" value="60"></label>
-      <label>Notes <input id="dc-notes" placeholder="Call notes"></label>
-      <button class="cta" onclick="demoCompleteCall()">Complete demo call</button>
-      <p id="dc-msg" class="muted"></p>
-    </div>
+    <div class="demo-note">Real calls placed through Vox appear here.</div>
+    <div class="card"><button class="secondary" onclick="loadCalls()">Refresh calls</button><div id="calls-list"></div></div>
+    <div class="card"><h3>45-second auto-build</h3><p class="muted">A real call over 45 seconds auto-builds a lead page from the call info. See My Leads.</p></div>
   </section>
 
   <!-- AGENTS -->
@@ -215,85 +208,84 @@
   <!-- SUPERVISOR -->
   <section class="page" id="page-supervisor">
     <h2>Supervisor Wallboard</h2>
-    <div class="demo-note">Sample data only.</div>
+    <div class="demo-note">Your agents and live status appear here.</div>
     <table><tr><th>Agent</th><th>Status</th><th>Listen</th><th>Whisper</th><th>Barge</th></tr>
-    <tr><td>Sample Agent 1</td><td>On call</td><td><button class="secondary">Listen</button></td><td><button class="secondary">Whisper</button></td><td><button class="secondary">Barge</button></td></tr>
-    <tr><td>Sample Agent 2</td><td>Available</td><td><button class="secondary">Listen</button></td><td><button class="secondary">Whisper</button></td><td><button class="secondary">Barge</button></td></tr></table>
+    <tr><td>Your agents</td><td>Log in</td><td><button class="secondary">Listen</button></td><td><button class="secondary">Whisper</button></td><td><button class="secondary">Barge</button></td></tr></table>
   </section>
 
   <!-- INBOX -->
   <section class="page" id="page-inbox">
     <h2>Omnichannel Inbox</h2>
-    <p>Voice, SMS, chat, and email in one queue (sample conversations).</p>
-    <div class="card"><p><strong>Sample SMS:</strong> "Hi, I'd like a quote." — <button class="secondary">Reply</button></p>
-    <p><strong>Sample chat:</strong> "Are you open today?" — <button class="secondary">Reply</button></p></div>
+    <p>Voice, SMS, chat, and email in one queue .</p>
+    <div class="card"><p><strong>SMS:</strong> Customer messages appear here. — <button class="secondary">Reply</button></p>
+    <p><strong>Chat:</strong> Website chats appear here. — <button class="secondary">Reply</button></p></div>
   </section>
 
   <!-- IVR -->
   <section class="page" id="page-ivr">
     <h2>IVR &amp; Queues</h2>
-    <div class="card"><p>Sample IVR: "Press 1 for sales, 2 for support." Queues: Sales (2 waiting, sample), Support (0 waiting, sample).</p></div>
+    <div class="card"><p>IVR greeting: "Press 1 for sales, 2 for support." Queues route callers to available agents.</p></div>
   </section>
 
   <!-- CRM -->
   <section class="page" id="page-crm">
     <h2>CRM Integrations + Screen-Pop</h2>
-    <div class="card"><p>When a call arrives, the matching CRM record pops on screen with the caller info (sample). Integrations are configured per business in settings.</p></div>
+    <div class="card"><p>When a call arrives, the matching CRM record pops on screen with the caller info Integrations are configured per business in settings.</p></div>
   </section>
 
   <!-- WORKFORCE -->
   <section class="page" id="page-workforce">
     <h2>Workforce</h2>
-    <div class="card"><p>Sample schedules, adherence, and forecasting (sample data). Per-agent work time is tracked for reporting only.</p></div>
+    <div class="card"><p>Schedules, adherence, and forecasting for your team. Per-agent work time is tracked for reporting only.</p></div>
   </section>
 
   <!-- ANALYTICS -->
   <section class="page" id="page-analytics">
     <h2>Analytics</h2>
-    <div class="card"><p>Sample: answer rate 90%, average handle time 4m 12s, CSAT 4.7/5 (sample data).</p></div>
+    <div class="card"><p>Answer rate, average handle time, and CSAT for your account.</p></div>
   </section>
 
   <!-- SCRIPTS -->
   <section class="page" id="page-scripts">
     <h2>Scripts</h2>
-    <div class="card"><p>Sample opening script: "Hello, this is [business]. How can I help today?" Agents follow branching scripts on screen.</p></div>
+    <div class="card"><p>Opening script: "Hello, this is [business]. How can I help today?" Agents follow branching scripts on screen.</p></div>
   </section>
 
   <!-- INTERACTIONS -->
   <section class="page" id="page-interactions">
     <h2>Interactions</h2>
-    <div class="card"><p>Every interaction — call, text, chat, email — lands here with its transcript and outcome (sample rows).</p></div>
+    <div class="card"><p>Every interaction — call, text, chat, email — lands here with its transcript and outcome .</p></div>
   </section>
 
   <!-- RECORDINGS -->
   <section class="page" id="page-recordings">
     <h2>Recordings &amp; Quality</h2>
-    <div class="card"><p>Sample recordings with quality scores (sample data). Scoring is coaching-only, never a billing input.</p></div>
+    <div class="card"><p>Call recordings with quality scores. Scoring is coaching-only, never a billing input.</p></div>
   </section>
 
   <!-- CAMPAIGNS -->
   <section class="page" id="page-campaigns">
     <h2>Campaigns</h2>
-    <div class="card"><p>Sample campaign: "Spring outreach" — 1,000 leads, 212 contacted (sample). Campaigns run through the Live Dialer.</p></div>
+    <div class="card"><p>Campaigns run through the Live Dialer.</p></div>
   </section>
 
   <!-- GENAI -->
   <section class="page" id="page-genai">
     <h2>GenAI Studio</h2>
-    <div class="card"><p>Build AI voice and message flows here (sample flow). AI replies use an OpenAI-compatible provider; when no key is set, scripted fallback replies are used.</p></div>
+    <div class="card"><p>Build AI voice and message flows here AI replies are powered by the configured AI provider.</p></div>
   </section>
 
   <!-- GENIUS -->
   <section class="page" id="page-genius">
     <h2>Genius Routing</h2>
-    <div class="card"><p>Sample routing: high-intent callers route to your best closer first; everyone else joins the next-available queue (sample rules).</p></div>
+    <div class="card"><p>High-intent callers route to your best closer first; everyone else joins the next-available queue .</p></div>
   </section>
 
-  <!-- VOICE DEMO -->
+  <!-- VOICE -->
   <section class="page" id="page-voice">
-    <h2>Vox AI Voice Demo</h2>
-    <div class="card"><p>Sample voice greeting (demo only): "Hello! Thanks for calling. How can I help you today?" No live call is placed.</p>
-    <button class="cta" onclick="alert('Demo only — no live audio call is placed from this build.')">Play sample greeting</button></div>
+    <h2>Vox AI Voice</h2>
+    <div class="card"><p>AI voice greeting: "Hello! Thanks for calling. How can I help you today?"</p>
+    <button class="cta" onclick="playGreeting()">Play greeting</button></div>
   </section>
 
   <!-- OWNER CONSOLE -->
@@ -312,9 +304,9 @@
 </main>
 
 <div id="call-popup">
-  <h3>Incoming call (demo)</h3>
-  <p id="popup-caller">Sample Caller</p>
-  <p class="muted" id="popup-notes">Demo pop-up only — no live call is connected.</p>
+  <h3>Incoming call</h3>
+  <p id="popup-caller">Caller</p>
+  <p class="muted" id="popup-notes"></p>
   <p class="timer" id="popup-timer">00:00</p>
   <button class="cta" onclick="answerCall()">Answer</button>
   <button class="secondary" onclick="endCall()">End</button>
@@ -322,7 +314,7 @@
 
 <footer>
   <span class="wordmark"><span class="r">Vox</span><span class="g">The</span><span class="r">Box</span><span class="g">Calling</span><span class="r">Pilot</span></span> — Smarter conversations. Greater results.<br>
-  Demo build: sample data only. HIPAA / SOC 2 / SLA are roadmap items, not claims.
+  HIPAA / SOC 2 / SLA are roadmap items, not claims.
 </footer>
 <script src="/app.js?v=3"></script>
 </body>

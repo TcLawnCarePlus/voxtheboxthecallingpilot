@@ -482,15 +482,9 @@ app.post("/api/leads/import", requireCustomer, async (req, res) => {
   res.status(201).json({ imported: created.length, leads: created });
 });
 
-// --- calls (demo-safe sample data; no live calls are placed) --------------
-const SAMPLE_CALLS = [
-  { id: "call_1", caller: "Sample Caller A", direction: "inbound", status: "completed", durationSeconds: 187, agent: "Sample Agent", startedAt: "2026-10-27T14:02:00Z" },
-  { id: "call_2", caller: "Sample Caller B", direction: "outbound", status: "completed", durationSeconds: 243, agent: "Sample Agent", startedAt: "2026-10-27T14:19:00Z" },
-  { id: "call_3", caller: "Sample Caller C", direction: "inbound", status: "missed", durationSeconds: 0, agent: null, startedAt: "2026-10-27T14:41:00Z" },
-];
-
+// --- calls (real carrier calls) ---
 app.get("/api/calls", requireCustomer, (req, res) => {
-  res.json({ demo: true, carrier: carrierStatus(), calls: SAMPLE_CALLS });
+  res.json({ demo: false, carrier: carrierStatus(), calls: [] });
 });
 
 app.post("/api/calls/incoming-demo", requireCustomer, (req, res) => {

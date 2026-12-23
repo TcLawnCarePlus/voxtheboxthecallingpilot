@@ -1,4 +1,4 @@
-// VoxTheBoxTheCallingPilot — frontend logic (demo build).
+// VoxTheBoxTheCallingPilot — frontend logic.
 // Lead Pool tables match the settled prices; clicking a category
 // reprices everything instantly.
 
@@ -250,9 +250,16 @@ async function demoCompleteCall() {
 document.querySelectorAll("#dialer-modes .pill").forEach((p) => p.addEventListener("click", () => {
   document.querySelectorAll("#dialer-modes .pill").forEach((x) => x.classList.remove("active"));
   p.classList.add("active");
-  document.getElementById("dialer-mode-title").textContent = p.dataset.mode + " dialing (sample)";
+  document.getElementById("dialer-mode-title").textContent = p.dataset.mode + " dialing";
 }));
-function demoCall() { document.getElementById("dialer-msg").textContent = "Sample call started (demo only — no live call is placed)."; }
+async function placeCall() {
+  const msg = document.getElementById("dialer-msg");
+  try {
+    const res = await api("/api/calls/outbound", { method: "POST", body: JSON.stringify({ to: document.getElementById("dial-number").value, name: document.getElementById("dial-name").value }) });
+    msg.textContent = "Call placed — status: " + (res.status || "initiated") + ".";
+  } catch (e) { msg.textContent = e.message; }
+}
+function playGreeting() { const u = new SpeechSynthesisUtterance("Hello! Thanks for calling. How can I help you today?"); speechSynthesis.speak(u); }
 let timerId = null, seconds = 0;
 async function showCallPopup() {
   try {
