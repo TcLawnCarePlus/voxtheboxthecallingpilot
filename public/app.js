@@ -337,4 +337,4 @@ async function aiDial(){ if(!document.getElementById("ai-dial").checked) return 
 
 function uploadAiScript(){ const f=document.getElementById("ai-upload").files[0]; if(!f) return alert("Pick file first."); const r=new FileReader(); r.onload=()=>{ document.getElementById("ai-script").value=r.result; document.getElementById("ai-dial-msg").textContent="Script uploaded for AI."; }; r.readAsText(f); }
 
-async function killSwitch(on){ try{ const r=await api("/api/owner/kill-switch",{method:"POST",body:JSON.stringify({email:document.getElementById("kill-email").value,on})}); document.getElementById("kill-msg").textContent=on?"Suspended — dialer/login blocked till payment.":"Restored."; }catch(e){ document.getElementById("kill-msg").textContent=e.message; } }
+async function killSwitch(on){ try{ const r=await api("/api/owner/kill-switch",{method:"POST",body:JSON.stringify({email:document.getElementById("kill-email").value,on})}); document.getElementById("kill-msg").textContent=on?"Kill switch set — 1 week grace, then blocked till payment.":"Restored."; }catch(e){ document.getElementById("kill-msg").textContent=e.message; } }
