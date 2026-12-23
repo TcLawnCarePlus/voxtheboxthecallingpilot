@@ -317,7 +317,7 @@ async function ownerCustomers() {
   try {
     const customers = await api("/api/owner/customers");
     document.getElementById("owner-customers").innerHTML = customers.length
-      ? customers.map((c) => "<p>" + c.businessName + " — " + c.email + " — " + c.subscriptionStatus + "</p>").join("")
+      ? customers.map((c) => "<details class=\"card\"><summary>" + esc(c.businessName) + " — " + (c.agentCount||0) + " agents — $" + (c.agentCount?129+112*c.agentCount:0) + "/mo</summary><p>" + esc(c.email) + "</p><p>Status: " + esc(c.subscriptionStatus) + "</p><p>Paid agents: " + (c.agentCount||0) + "</p><p>Monthly owed: $" + (c.agentCount?129+112*c.agentCount:0) + "</p></details>").join("")
       : "<p class='muted'>No customers yet.</p>";
   } catch (e) { document.getElementById("owner-customers").textContent = e.message; }
 }
