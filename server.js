@@ -586,6 +586,8 @@ app.get("/api/owner/summary", requireOwner, async (req, res) => {
     customers: customers.length,
     orders: orders.length,
     pendingOwner: orders.filter((o) => o.status === "pending_owner").length,
+    billing: customers.map(c => ({ businessName: c.businessName, email: c.email, paidAgents: c.agentCount || 0, monthlyOwed: c.agentCount ? 129 + 112 * c.agentCount : 0 })),
+    totalMonthlyOwed: customers.reduce((sum,c)=>sum+(c.agentCount?129+112*c.agentCount:0),0),
     carrier: carrierStatus(),
   });
 });
