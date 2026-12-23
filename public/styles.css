@@ -58,11 +58,12 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #333; font-siz
 .notice { background: #2a120e; border: 1px solid var(--red); border-radius: 10px; padding: 12px; margin: 12px 0; }
 .demo-note { background: #1c1c10; border: 1px solid var(--gold); border-radius: 10px; padding: 12px; margin: 12px 0; }
 #call-popup {
-  display: none; position: fixed; right: 16px; bottom: 16px; z-index: 5;
-  background: #161616; border: 2px solid var(--red); border-radius: 12px; padding: 16px; width: 300px;
+  display: none; position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.55); padding: 24px; overflow:auto;
 }
 #call-popup .timer { font-size: 22px; font-weight: 800; }
 footer { padding: 20px; border-top: 1px solid #333; color: var(--gray); font-size: 13px; text-align: center; }
 .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .pill { border: 1px solid #555; border-radius: 20px; padding: 6px 12px; cursor: pointer; font-size: 13px; }
 .pill.active { background: var(--red); border-color: var(--red); }
+
+#call-popup>*{max-width:520px;margin:8px auto;background:#161616;border:2px solid var(--red);border-radius:12px;padding:12px}
