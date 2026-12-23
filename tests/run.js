@@ -38,9 +38,9 @@ async function t(name, fn) {
     assert.strictEqual(billing.resolveBillingConfig({ BILLING_MODE: "prod", STRIPE_SECRET_KEY: "sk_live_x" }).reason, "invalid_mode");
     assert.strictEqual(billing.resolveBillingConfig({}).reason, "missing_secret");
   });
-  await t("pricing unchanged $99+$112, 5 agents $659, proration $56", () => {
-    assert.strictEqual(billing.subscriptionTotal("monthly", 1), 211);
-    assert.strictEqual(billing.subscriptionTotal("monthly", 5), 659);
+  await t("pricing $129+$112, 5 agents $689, proration $56", () => {
+    assert.strictEqual(billing.subscriptionTotal("monthly", 1), 241);
+    assert.strictEqual(billing.subscriptionTotal("monthly", 5), 689);
     assert.strictEqual(billing.prorationOwedCents({ daysActive: 15, daysInMonth: 30 }), 5600);
   });
 
@@ -88,7 +88,7 @@ async function t(name, fn) {
   await t("ai unconfigured uses scripted fallback", async () => {
     assert.strictEqual(ai.aiStatus({}).configured, false);
     const r = await ai.generateReply({ message: "how much does it cost?" }, async () => { throw new Error("must not fetch"); }, {});
-    assert.strictEqual(r.source, "scripted_fallback"); assert.ok(r.reply.includes("$99"));
+    assert.strictEqual(r.source, "scripted_fallback"); assert.ok(r.reply.includes("$129"));
   });
   await t("ai provider path (mock fetch) + error falls back", async () => {
     const env = { AI_API_KEY: "k", AI_MODEL: "m" };

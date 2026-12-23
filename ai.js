@@ -26,7 +26,7 @@ function aiStatus(env = process.env) {
 function scriptedReply(message) {
   const text = String(message || "").toLowerCase();
   if (/price|cost|how much/.test(text)) {
-    return "Vox is $99/month base plus $112/agent/month, and calling is included in the subscription. Yearly is $990 base plus $1,025/agent/year.";
+    return "Vox is $129/month base plus $112/agent/month, and calling is included in the subscription. Yearly is $1,290 base plus $1,025/agent/year.";
   }
   if (/lead/.test(text)) {
     return "You can import your own leads free, and customers can buy leads anywhere including from us but wherever they buy them those leads will work in the dialer.";
@@ -53,7 +53,7 @@ async function generateReply({ message, context } = {}, fetchImpl = fetch, env =
       body: JSON.stringify({
         model: c.model,
         messages: [
-          { role: "system", content: "You are the VoxTheBoxTheCallingPilot AI assistant for an AI contact center. Be brief, helpful, and accurate. Pricing: $99/month base + $112/agent/month, calling included." + (context ? " Context: " + String(context).slice(0, 1000) : "") },
+          { role: "system", content: "You are the VoxTheBoxTheCallingPilot AI assistant for an AI contact center. Be brief, helpful, and accurate. Pricing: $129/month base + $112/agent/month, calling included." + (context ? " Context: " + String(context).slice(0, 1000) : "") },
           { role: "user", content: String(message).slice(0, 4000) },
         ],
       }),

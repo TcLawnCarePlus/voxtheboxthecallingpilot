@@ -3,8 +3,8 @@
 // Subscription Checkout, Lead Pool Checkout, and the Stripe webhook for
 // the bundled-model build. Pricing and standing rules match the settled
 // product rules (Oct 26, 2026):
-//   - Subscription: $99/month base + $112/agent/month, calling bundled
-//     in. Yearly base $990/year (10 x $99, two months free).
+//   - Subscription: $129/month base + $112/agent/month, calling bundled
+//     in. Yearly base $1,290/year (10 x $129, two months free).
 //     Yearly per-agent $1,025/year. The agent count at checkout is the
 //     billing record.
 //   - Lead Pool: one-time prices by category and size (table below).
@@ -25,8 +25,8 @@
 // by the operator, never just pasting a live key.
 
 const SUBSCRIPTION_PRICES = {
-  monthly: { base: 99, perAgent: 112 },
-  yearly: { base: 990, perAgent: 1025 },
+  monthly: { base: 129, perAgent: 112 },
+  yearly: { base: 1290, perAgent: 1025 },
 };
 
 const LEAD_POOL_SIZES = [1000, 2500, 5000, 10000, 20000, 40000, 60000, 100000];

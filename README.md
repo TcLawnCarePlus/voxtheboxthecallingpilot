@@ -22,9 +22,9 @@ code). HIPAA / SOC 2 / SLA are roadmap-only, never claimed.
 
 ## Pricing (settled)
 
-- Monthly: **$99/month base + $112/agent/month** (5 agents = **$659/mo**).
-- Yearly: **$990/year base** (10 × $99, two months free) + **$1,025/agent/year**
-  (5 agents = $6,115/yr).
+- Monthly: **$129/month base + $112/agent/month** (5 agents = **$689/mo**).
+- Yearly: **$1,290/year base** (10 × $129, two months free) + **$1,025/agent/year**
+  (5 agents = $6,415/yr).
 - Proration: **$112 ÷ days in month × days active** (halfway through a
   30-day month = **$56**, three-quarters = **$84**). Deactivation keeps the
   agent listed as Inactive with the prorated breakdown; reactivation

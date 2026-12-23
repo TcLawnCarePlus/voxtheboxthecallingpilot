@@ -81,7 +81,7 @@ async function buyLeadPool() {
 function calcBilling() {
   const period = document.getElementById("bill-period").value;
   const agents = Number(document.getElementById("bill-agents").value) || 0;
-  const base = period === "yearly" ? 990 : 99;
+  const base = period === "yearly" ? 1290 : 129;
   const per = period === "yearly" ? 1025 : 112;
   document.getElementById("bill-total").textContent = money(base + per * agents) + (period === "yearly" ? "/year" : "/month");
 }
