@@ -256,7 +256,7 @@ async function placeCall() {
   const msg = document.getElementById("dialer-msg");
   try {
     const res = await api("/api/calls/outbound", { method: "POST", body: JSON.stringify({ to: document.getElementById("dial-number").value, name: document.getElementById("dial-name").value }) });
-    msg.textContent = "Call placed — status: " + (res.status || "initiated") + ".";
+    window.lastDialed=document.getElementById("dial-number").value; window.lastDialedName=document.getElementById("dial-name").value; msg.textContent = "Call placed — status: " + (res.status || "initiated") + ".";
   } catch (e) { msg.textContent = e.message; }
 }
 function playGreeting() { const u = new SpeechSynthesisUtterance("Hello! Thanks for calling. How can I help you today?"); speechSynthesis.speak(u); }
@@ -326,3 +326,5 @@ function hideVoxVideo(){ const c=document.getElementById("vox-video-card"); cons
 
 async function loadRecordings(){ try{ const r=await api("/api/calls"); document.getElementById("recordings-list").innerHTML=r.calls.length?r.calls.map(c=>"<p>"+esc(c.direction)+" — "+esc(c.caller||"")+" — "+esc(c.status)+" — "+c.durationSeconds+"s</p>").join(""):"<p class='muted'>No recorded calls yet.</p>"; }catch(e){} }
 async function runQuality(){ try{ const r=await api("/api/quality",{method:"POST",body:JSON.stringify({transcript:document.getElementById("quality-text").value})}); document.getElementById("quality-msg").textContent=r.reply; }catch(e){} }
+
+async function initiateCallback(){ const to=window.lastDialed||document.getElementById("dial-number").value; if(!to) return alert("No number to call back yet."); try{ const res=await api("/api/calls/outbound",{method:"POST",body:JSON.stringify({to,name:window.lastDialedName||""})}); alert("Callback initiated — "+(res.status||"initiated")); }catch(e){ alert(e.message); } }
