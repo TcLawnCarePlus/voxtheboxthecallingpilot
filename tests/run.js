@@ -127,6 +127,20 @@ async function t(name, fn) {
     assert.ok(leads.some((l) => l.name === "Imported One" && l.phone === "+15550003333"));
   });
 
+  await t("SEO landing pages, sitemap, pricing truth", () => {
+    const slugs = ["ai-contact-center-software","call-center-dialer-software","contact-center-software-calling-included","five9-alternative","missed-calls-costing-business","remote-mobile-call-center-software","call-center-software-small-business","bpo-contact-center-software","insurance-solar-sales-dialer-software"];
+    const sitemap = fs.readFileSync("public/sitemap.xml", "utf8");
+    for (const slug of slugs) {
+      const page = fs.readFileSync("public/" + slug + ".html", "utf8");
+      assert.ok(page.includes("$49") && page.includes("$56") && page.includes("$129") && page.includes("$112"));
+      assert.ok(!page.toLowerCase().includes("lives on your phone"));
+      assert.ok(sitemap.includes("https://voxtheboxthecallingpilot.com/" + slug + ".html"));
+    }
+    const home = fs.readFileSync("public/index.html", "utf8");
+    assert.ok(home.includes("AI contact center software with a CRM web dialer"));
+    assert.ok(home.includes("/five9-alternative.html"));
+  });
+
   fs.unlinkSync(process.env.SQLITE_FILE);
   console.log("\n" + passed + " tests passed");
 })().catch((e) => { console.error(e); process.exit(1); });
